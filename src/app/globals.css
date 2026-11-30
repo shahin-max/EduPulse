@@ -390,6 +390,23 @@ h2 > span { color: var(--primary); }
 .footer-bottom { border-top: 1px solid #9cb89820; padding-block: 23px; display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: #9ab3a1; }
 
 /* Floating WhatsApp button */
+/* Mobile contact bar: Call · WhatsApp · Enquire (components/mobile-contact-bar.tsx). Phones only; on desktop the
+   floating WhatsApp button stays. Fixed, so it never shifts the layout; the page gets matching bottom padding. */
+.mobile-contact-bar { display: none; }
+@media (max-width: 767.98px) {
+  .mobile-contact-bar { position: fixed; inset: auto 0 0; z-index: 35; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--card) 94%, transparent); border-top: 1px solid var(--border); box-shadow: 0 -10px 30px -18px #0c2a1866; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .mobile-contact-bar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 56px; border-radius: 14px; font-size: 12.5px; font-weight: 700; letter-spacing: .1px; line-height: 1.1; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: transform .15s, filter .15s; }
+  .mobile-contact-bar a:active { transform: scale(.96); }
+  .mobile-contact-bar a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .mobile-contact-bar svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .mcb-call { color: var(--primary); background: var(--accent); border: 1px solid var(--border); }
+  .mcb-whatsapp { color: #073b1c; background: #25d366; box-shadow: 0 8px 18px -10px #128c4a; }
+  .mcb-enquire { color: var(--primary-foreground); background: var(--primary); box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--primary) 80%, transparent); }
+  /* Room for the bar so it never covers the end of the page or the footer; the WhatsApp bubble is in the bar now. */
+  .site-footer:has(~ .mobile-contact-bar) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  body:has(.mobile-contact-bar) .whatsapp-fab { display: none; }
+}
+@media print { .mobile-contact-bar { display: none !important; } }
 .whatsapp-fab { position: fixed; right: 22px; bottom: 22px; z-index: 30; display: inline-flex; align-items: center; gap: 9px; height: 52px; padding: 0 20px 0 16px; border-radius: 30px; background: #25d366; color: #073b1c; font-weight: 700; font-size: 14px; box-shadow: 0 10px 28px #0b3d1e40; transition: transform .2s, box-shadow .2s; }
 .whatsapp-fab:hover { transform: translateY(-2px); box-shadow: 0 14px 34px #0b3d1e55; }
 .whatsapp-fab svg { width: 22px; height: 22px; }

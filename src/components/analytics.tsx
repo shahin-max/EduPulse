@@ -11,7 +11,7 @@ import { usePathname } from "next/navigation";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "G-DEKTDK10KW";
 
 /** Portal and account pages: never measured (students' and staff's own pages). */
-const PRIVATE = /^\/(admin|teach|student|dashboard|login|register|set-password|forgot-password|verify-email)(\/|$)/;
+export const PRIVATE = /^\/(admin|teach|student|dashboard|login|register|set-password|forgot-password|verify-email)(\/|$)/;
 
 type Gtag = (...args: unknown[]) => void;
 const gtag = (): Gtag | undefined => (typeof window === "undefined" ? undefined : (window as unknown as { gtag?: Gtag }).gtag);
@@ -42,11 +42,14 @@ export function Analytics({ enabled }: { enabled: boolean }) {
   useEffect(() => {
     if (!on) return;
     const onClick = (e: MouseEvent) => {
-      const link = (e.target as Element | null)?.closest?.("a[href]");
+      // "Share on WhatsApp" buttons (data-share) send the page to a friend; they are not a contact with the academy.
+      const link = (e.target as Element | null)?.closest?.("a[href]:not([data-share])");
       const href = link?.getAttribute("href") ?? "";
       const where = window.location.pathname;
-      if (href.startsWith("tel:")) trackEvent("contact_call", { page: where });
-      else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) trackEvent("contact_whatsapp", { page: where });
+      // Course-specific buttons carry data-course="<course name>" (see getWhatsAppLink); it is sent along when present.
+      const course = (link as HTMLElement | null)?.dataset?.course || undefined;
+      if (href.startsWith("tel:")) trackEvent("contact_call", { page: where, course });
+      else if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(href)) trackEvent("contact_whatsapp", { page: where, course });
       else if (href.startsWith("mailto:")) trackEvent("contact_email", { page: where });
     };
     document.addEventListener("click", onClick, { capture: true });

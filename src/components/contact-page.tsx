@@ -9,16 +9,16 @@ import { ArrowRight, Clock, Facebook, Instagram, Mail, MapPin, MessageCircle, Me
 import { Button } from "@/components/ui/button";
 import EnquiryForm from "@/components/enquiry-form";
 import { EASE, Reveal, TiltCard, Words, rise, stagger } from "@/components/motion-kit";
-import { useContactInfo, whatsappHref } from "@/lib/site-content";
+import { useContactInfo, useWhatsAppLink } from "@/lib/site-content";
 import type { ContactInfo } from "@/lib/site-sections";
 import { MAP_EMBED_URL, MAPS_URL } from "@/lib/site";
 
 const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
-const quickLinks = (contact: ContactInfo) => {
+const quickLinks = (contact: ContactInfo, whatsapp: string) => {
   return [
     { title: "Call us", icon: Phone, lines: contact.phones.map(p => ({ label: p.display, href: `tel:${p.tel}` })) },
-    { title: "WhatsApp", icon: MessageCircle, lines: [{ label: "Chat with our team", href: whatsappHref(contact, "Hello EduPulse Academy, I would like to know more about your programs."), external: true }] },
+    { title: "WhatsApp", icon: MessageCircle, lines: [{ label: "Chat with our team", href: whatsapp, external: true }] },
     { title: "Email", icon: Mail, lines: [{ label: contact.email, href: `mailto:${contact.email}` }] },
     { title: "Visit", icon: MapPin, lines: [{ label: contact.address, href: MAPS_URL, external: true }] },
   ];
@@ -30,15 +30,18 @@ const nextSteps = [
   { title: "We get back to you", text: "Our team replies with batch details and helps you choose the right starting point.", icon: UserCheck },
 ];
 
-/** Reads ?program=<slug> so course pages can pre-select their program. */
+/**
+ * Reads ?program=<slug> (or ?course=<slug>) so course pages can pre-select their program, and ?demo=1 from their
+ * "Book a free demo class" button.
+ */
 function FormWithProgram() {
-  const program = useSearchParams().get("program");
-  return <EnquiryForm defaultProgram={program} />;
+  const params = useSearchParams();
+  return <EnquiryForm defaultProgram={params.get("program") ?? params.get("course")} demo={params.get("demo") === "1"} />;
 }
 
 export default function ContactPage() {
   const contact = useContactInfo();
-  const quick = quickLinks(contact);
+  const quick = quickLinks(contact, useWhatsAppLink().href);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30 });
 

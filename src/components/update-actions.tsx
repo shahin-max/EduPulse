@@ -36,7 +36,7 @@ export function UpdateShare({ title, path }: { title: string; path: string }) {
   }
   return <div className="ua-share" role="group" aria-label="Share this update">
     <span className="ua-share-label"><Share2 size={15} aria-hidden="true" /> Share</span>
-    <a className="ua-share-button" href={`https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp"><MessageCircle size={17} /></a>
+    <a className="ua-share-button" data-share href={`https://wa.me/?text=${encodeURIComponent(`${title}\n${url}`)}`} target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp"><MessageCircle size={17} /></a>
     <button type="button" className="ua-share-button" onClick={copy} aria-label={copied ? "Link copied" : "Copy link"}>
       {copied ? <Check size={17} /> : <Link2 size={17} />}
     </button>

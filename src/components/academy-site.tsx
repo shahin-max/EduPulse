@@ -15,7 +15,8 @@ import type { ApiFaculty } from "@/lib/api";
 import type { HomeResults } from "@/lib/home-content";
 import { FacultySection, ResultsSection, UpdatesSection } from "@/components/home-sections";
 import { ScholarshipPanel } from "@/components/scholarship-form";
-import { useContactInfo, usePrograms, useProgramsSection, useSiteContent, whatsappHref } from "@/lib/site-content";
+import { useContactInfo, usePrograms, useProgramsSection, useSiteContent, useWhatsAppLink } from "@/lib/site-content";
+import MobileContactBar from "@/components/mobile-contact-bar";
 import { siteIcon } from "@/lib/site-icons";
 import { DEFAULT_SECTIONS, type HomeSectionId, type HomeSections } from "@/lib/site-sections";
 
@@ -37,10 +38,10 @@ function Brand({ priority = false }: { priority?: boolean }) {
 /** Data for the home page sections (only the home page passes it). */
 export type HomeData = { results: HomeResults; teachers: ApiFaculty[]; sections?: HomeSections };
 
-const WHATSAPP_HELLO = "Hello EduPulse Academy, I would like to know more about your programs.";
-
 export default function AcademySite({ children, home }: { children?: React.ReactNode; home?: HomeData }) {
   const pathname = usePathname();
+  // WhatsApp chat link for this page: names the course on /courses/<slug>, general elsewhere (lib/whatsapp.ts).
+  const whatsapp = useWhatsAppLink();
   const { user, status, logout } = useAuth();
   const [dark, setDark] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -127,7 +128,7 @@ export default function AcademySite({ children, home }: { children?: React.React
               {talk.text && <p>{talk.text}</p>}
               <div className="home-contact-list">
                 {contact.phones.map(phone => <a key={phone.tel} href={`tel:${phone.tel}`}><Phone size={18} /><span>{phone.display}<small>Call the academy</small></span><ChevronRight size={16} /></a>)}
-                <a href={whatsappHref(contact, WHATSAPP_HELLO)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /><span>Chat on WhatsApp<small>Quick replies from our team</small></span><ChevronRight size={16} /></a>
+                <a href={whatsapp.href} data-course={whatsapp.course} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /><span>Chat on WhatsApp<small>Quick replies from our team</small></span><ChevronRight size={16} /></a>
                 <a href={`mailto:${contact.email}`}><Mail size={18} /><span>{contact.email}<small>Email us anytime</small></span><ChevronRight size={16} /></a>
               </div>
               <div className="home-contact-actions">
@@ -192,13 +193,14 @@ export default function AcademySite({ children, home }: { children?: React.React
       <div><h2>Contact Us</h2><ul className="contact-list">
         <li><MapPin size={17} /><span>{contact.address}</span></li>
         <li><Phone size={17} /><span>{contact.phones.map((phone, i) => <span key={phone.tel}>{i > 0 && " / "}<a href={`tel:${phone.tel}`}>{phone.display}</a></span>)}</span></li>
-        <li><MessageCircle size={17} /><a href={whatsappHref(contact, WHATSAPP_HELLO)} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></li>
+        <li><MessageCircle size={17} /><a href={whatsapp.href} data-course={whatsapp.course} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a></li>
         <li><Mail size={17} /><a href={`mailto:${contact.email}`}>{contact.email}</a></li>
         {contact.hours && <li><Clock size={17} /><span>{contact.hours}</span></li>}
       </ul></div>
     </div><div className="footer-bottom"><p>&copy; {new Date().getFullYear()} EduPulse Academy, Aligarh. All rights reserved.</p>{contact.footerNote && <span>{contact.footerNote}</span>}</div></div></footer>
 
-    <a className="whatsapp-fab" href={whatsappHref(contact, WHATSAPP_HELLO)} target="_blank" rel="noopener noreferrer" aria-label="Chat with EduPulse on WhatsApp (opens in a new tab)"><MessageCircle aria-hidden="true" /><span>Chat with us</span></a>
+    <a className="whatsapp-fab" href={whatsapp.href} data-course={whatsapp.course} target="_blank" rel="noopener noreferrer" aria-label="Chat with EduPulse on WhatsApp (opens in a new tab)"><MessageCircle aria-hidden="true" /><span>Chat with us</span></a>
+    <MobileContactBar />
 
     <dialog ref={dialog} aria-labelledby="dialog-title" className="info-dialog info-dialog-wide" onClose={() => setModal(null)} onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       {modal && <div className="dialog-content">

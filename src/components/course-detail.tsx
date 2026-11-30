@@ -5,14 +5,14 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform } from "motion/react";
-import { ArrowRight, CalendarDays, Check, ChevronDown, MapPin, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
+import { ArrowRight, CalendarCheck, CalendarDays, Check, ChevronDown, MapPin, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EASE, Reveal, TiltCard, Words, rise, stagger } from "@/components/motion-kit";
 import { formatDate } from "@/components/admissions-page";
 import type { ApiBatch } from "@/lib/api";
 import { courseDetails } from "@/lib/courses";
 import { courseHref, programs } from "@/lib/site";
-import { useContactInfo, whatsappHref } from "@/lib/site-content";
+import { useContactInfo, usePrograms, useWhatsAppLink } from "@/lib/site-content";
 
 const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
@@ -44,7 +44,11 @@ export default function CourseDetail({ slug, batches = [] }: { slug: string; bat
   const others = programs.filter(p => p.slug !== slug);
   const Icon = program.icon;
   const [openFaq, setOpenFaq] = useState(0);
-  const enquire = whatsappHref(contact, `Hello EduPulse Academy, I would like to know more about: ${program.title}`);
+  // The course's name as shown on the site (Admin can rename programs), for the WhatsApp greeting and GA.
+  const courseName = usePrograms({ includeHidden: true }).find(p => p.slug === slug)?.title ?? program.title;
+  const enquire = useWhatsAppLink(courseName).href;
+  // "Book a free demo class": the enquiry form with this course picked and a demo-class message filled in.
+  const demoHref = `/contact?program=${slug}&demo=1#enquiry`;
 
   // Page reading progress
   const { scrollYProgress } = useScroll();
@@ -88,7 +92,7 @@ export default function CourseDetail({ slug, batches = [] }: { slug: string; bat
                 {course.highlights.map(h => <li key={h}><Check size={14} />{h}</li>)}
               </motion.ul>
               <motion.div variants={rise} className="hero-actions">
-                <Button asChild size="lg" className="hero-primary"><a href={enquire} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> Enquire on WhatsApp</a></Button>
+                <Button asChild size="lg" className="hero-primary"><a href={enquire} data-course={courseName} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> Enquire on WhatsApp</a></Button>
                 <a href={`tel:${contact.phones[0].tel}`} className="hero-secondary"><Phone size={16} /> {contact.phones[0].display}</a>
               </motion.div>
             </motion.div>
@@ -111,6 +115,20 @@ export default function CourseDetail({ slug, batches = [] }: { slug: string; bat
           <motion.a href="#learn" className="course-scroll-cue" aria-label="Scroll to course details" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.4 }}>
             <motion.span animate={{ y: [0, 8, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}><ChevronDown size={18} /></motion.span>
           </motion.a>
+        </section>
+
+        <section className="page-container course-demo-wrap" aria-labelledby="demo-title">
+          <div className="course-demo">
+            <span className="course-demo-icon" aria-hidden="true"><CalendarCheck size={22} /></span>
+            <div className="course-demo-copy">
+              <h2 id="demo-title">Try a free demo class</h2>
+              <p>Sit in on a real {courseName} class at our Aligarh campus before you decide.</p>
+            </div>
+            <div className="course-demo-actions">
+              <Button asChild size="lg" className="course-demo-primary"><Link href={demoHref}>Book a free demo class <ArrowRight size={16} /></Link></Button>
+              <Button asChild size="lg" variant="outline" className="course-demo-secondary"><a href={enquire} data-course={courseName} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> Ask on WhatsApp</a></Button>
+            </div>
+          </div>
         </section>
 
         <section id="learn" className="course-section page-container" aria-labelledby="learn-title">
@@ -207,11 +225,12 @@ export default function CourseDetail({ slug, batches = [] }: { slug: string; bat
             <div>
               <p className="course-cta-kicker">ADMISSIONS OPEN</p>
               <h2 id="cta-title">Ready to start {program.title}?</h2>
-              <p>Talk to our team about batches, timings and the right starting point for you.</p>
+              <p>Book a free demo class, or talk to our team about batches, timings and the right starting point for you.</p>
             </div>
             <div className="course-cta-actions">
-              <Button asChild size="lg" className="course-cta-primary"><Link href={`/admissions?program=${slug}`}>Apply for admission <ArrowRight size={16} /></Link></Button>
-              <Button asChild size="lg" variant="outline" className="course-cta-secondary"><a href={enquire} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> Enquire on WhatsApp</a></Button>
+              <Button asChild size="lg" className="course-cta-primary"><Link href={demoHref}>Book a free demo class <ArrowRight size={16} /></Link></Button>
+              <Button asChild size="lg" variant="outline" className="course-cta-secondary"><a href={enquire} data-course={courseName} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} /> Ask on WhatsApp</a></Button>
+              <Link className="course-cta-apply" href={`/admissions?program=${slug}`}>Ready to join? Apply for admission <ArrowRight size={14} /></Link>
             </div>
           </motion.div>
         </section>

@@ -89,6 +89,23 @@
 .course-faq-answer p { padding: 0 24px 22px; font-size: 15px; line-height: 1.8; color: var(--muted-foreground); }
 
 /* CTA */
+/* "Try a free demo class": a card overlapping the bottom of the hero */
+.course-demo-wrap { position: relative; z-index: 2; margin-top: -44px; }
+/* The demo card sits where the hero's scroll arrow was; the card itself leads on down the page. */
+.course-hero:has(+ .course-demo-wrap) .course-scroll-cue { display: none; }
+.course-demo { display: flex; align-items: center; gap: 22px; padding: 22px 24px 22px 26px; border: 1px solid var(--border); border-radius: 22px; background: var(--card); box-shadow: 0 28px 60px -34px #0c2a1866, 0 2px 6px #10271608; }
+.dark .course-demo { box-shadow: 0 28px 60px -34px #000c; }
+.course-demo-icon { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 16px; color: var(--primary-foreground); background: linear-gradient(135deg, var(--primary), var(--leaf)); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--primary) 70%, transparent); }
+.course-demo-copy { flex: 1; min-width: 0; }
+.course-demo-copy h2 { font-size: 19px; font-weight: 650; letter-spacing: -.4px; }
+.course-demo-copy p { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--muted-foreground); }
+.course-demo-actions { display: flex; flex-wrap: wrap; gap: 10px; flex-shrink: 0; }
+.course-demo-primary { min-height: 48px; border-radius: 12px; gap: 10px; }
+.course-demo-secondary { min-height: 48px; border-radius: 12px; gap: 9px; }
+.course-demo-secondary svg { color: var(--leaf); }
+.course-cta:has(.course-cta-apply) .course-cta-actions { justify-content: flex-end; max-width: 440px; }
+.course-cta-apply { flex-basis: 100%; justify-content: flex-end; display: inline-flex; align-items: center; gap: 7px; margin-top: 4px; font-size: 13.5px; font-weight: 600; color: #c9d9c3; }
+.course-cta-apply:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .course-cta-wrap { padding-block: 20px 30px; }
 .course-cta { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 48px 52px; border-radius: 30px; color: #f2f7ed; background: #143624; box-shadow: 0 40px 80px -40px #05170d99; }
 .dark .course-cta { background: #112a1d; border: 1px solid #a4c29233; }
@@ -124,6 +141,10 @@
   .course-road-layout, .course-split { grid-template-columns: 1fr; gap: 40px; }
   .course-road-head { position: static; text-align: center; margin-inline: auto; }
   .course-cta { flex-direction: column; align-items: flex-start; padding: 40px 32px; }
+  .course-demo { flex-wrap: wrap; }
+  .course-cta:has(.course-cta-apply) .course-cta-actions { justify-content: flex-start; max-width: none; }
+  .course-cta-apply { justify-content: flex-start; }
+  .course-demo-actions { flex-basis: 100%; }
   .course-other-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
@@ -136,6 +157,12 @@
   .course-road li { gap: 14px; }
   .course-road li > div { padding: 16px 18px; }
   .course-cta { padding: 34px 22px; border-radius: 22px; }
+  .course-demo-wrap { margin-top: -28px; }
+  .course-demo { gap: 14px 16px; padding: 20px 18px; border-radius: 18px; }
+  .course-demo-icon { width: 44px; height: 44px; border-radius: 13px; }
+  .course-demo-copy h2 { font-size: 17px; }
+  .course-demo-actions { flex-direction: column; }
+  .course-demo-actions > *, .course-cta-actions > a:not(.course-cta-apply) { width: 100%; }
   .course-cta::after { border-radius: 21px; }
   .course-faq button { padding: 18px; font-size: 15px; }
   .course-faq-answer p { padding: 0 18px 18px; }

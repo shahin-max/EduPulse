@@ -1,8 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
+import { usePathname } from "next/navigation";
 import { programs as basePrograms, type Program } from "@/lib/site";
 import { siteIcon } from "@/lib/site-icons";
+import { getWhatsAppLink, programForPath } from "@/lib/whatsapp";
 import { DEFAULT_CONTACT_INFO, DEFAULT_PROGRAMS, type ContactInfo, type ProgramsSection } from "@/lib/site-sections";
 
 /**
@@ -53,4 +55,23 @@ export function usePrograms({ includeHidden = false } = {}): Program[] {
     })
     .filter(x => includeHidden || !x.hidden)
     .map(x => x.program), [cards, includeHidden]);
+}
+
+/** The display name of the course the visitor is looking at (on /courses/<slug>), or undefined elsewhere. */
+export function usePageCourse(): string | undefined {
+  const slug = programForPath(usePathname())?.slug;
+  const shown = usePrograms({ includeHidden: true });
+  return slug ? shown.find(p => p.slug === slug)?.title : undefined;
+}
+
+/**
+ * The site's WhatsApp chat link (see getWhatsAppLink), on the academy's published number. Without a `courseName` it
+ * names the course of the current page, if any, so the header, footer and sticky bar all match the page.
+ * Pass `null` to force the general greeting.
+ */
+export function useWhatsAppLink(courseName?: string | null): { href: string; course: string | undefined } {
+  const { whatsapp } = useContactInfo();
+  const pageCourse = usePageCourse();
+  const course = courseName === undefined ? pageCourse : courseName ?? undefined;
+  return { href: getWhatsAppLink(course, whatsapp), course };
 }

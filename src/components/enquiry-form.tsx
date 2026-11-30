@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { BrandSelect } from "@/components/brand-select";
 import { publicApi, request, type ApiCourse, type PublicBranch } from "@/lib/api";
 import { programs } from "@/lib/site";
-import { useContactInfo, whatsappHref } from "@/lib/site-content";
+import { useContactInfo, useWhatsAppLink, whatsappHref } from "@/lib/site-content";
 import { trackEvent } from "@/components/analytics";
 
 const NOT_SURE = "Not sure yet - need guidance";
@@ -56,10 +56,14 @@ type Sent = { kind: "saved"; id: number; whatsapp: string } | { kind: "failed"; 
 /**
  * The website enquiry ("request a callback") form. Saves the enquiry in the LMS, where the team
  * follows it up; WhatsApp stays available as a second channel and as the fallback when the API is down.
- * `defaultProgram` is a program slug (e.g. from /contact?program=neet) to pre-select.
+ * `defaultProgram` is a program slug (e.g. from /contact?program=neet) to pre-select. `demo` (from a course page's
+ * "Book a free demo class" button) fills in the message asking for a demo class.
  */
-export default function EnquiryForm({ defaultProgram }: { defaultProgram?: string | null }) {
+export const DEMO_MESSAGE = "I would like to book a free demo class.";
+
+export default function EnquiryForm({ defaultProgram, demo = false }: { defaultProgram?: string | null; demo?: boolean }) {
   const contact = useContactInfo();
+  const chat = useWhatsAppLink();
   const preselected = programs.find(p => p.slug === defaultProgram)?.title;
   const [courses, setCourses] = useState<ApiCourse[]>([]);
   const branches = usePublicBranches();
@@ -99,7 +103,7 @@ export default function EnquiryForm({ defaultProgram }: { defaultProgram?: strin
         source: "WEBSITE",
         branchId,
       });
-      trackEvent("generate_lead", { form: "enquiry", program: programTitle });
+      trackEvent("generate_lead", { form: "enquiry", program: programTitle, ...(demo ? { intent: "demo_class" } : {}) });
       setSent({ kind: "saved", id: enquiry.id, whatsapp });
     } catch (e) {
       setSent({ kind: "failed", message: e instanceof Error ? e.message : "Could not send the enquiry.", whatsapp });
@@ -126,12 +130,12 @@ export default function EnquiryForm({ defaultProgram }: { defaultProgram?: strin
     <label><span className="label-text">Email <span>(optional)</span></span><input name="email" type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" /></label>
     <div className="enquiry-field"><span id="program-label" className="enquiry-label">Program of interest</span><BrandSelect key={preselected ?? "default"} name="program" aria-labelledby="program-label" options={programOptions} defaultValue={preselected} /></div>
     <BranchField branches={branches} />
-    <label><span className="label-text">Message <span>(optional)</span></span><textarea name="message" rows={3} maxLength={1000} placeholder="Class, preferred timing, or any question" /></label>
+    <label><span className="label-text">Message <span>(optional)</span></span><textarea key={demo ? "demo" : "plain"} name="message" rows={3} maxLength={1000} placeholder="Class, preferred timing, or any question" defaultValue={demo ? DEMO_MESSAGE : undefined} /></label>
     {sent?.kind === "failed" && <div className="enquiry-error" role="alert">
       <AlertCircle size={16} aria-hidden="true" />
       <span>{sent.message} You can send the same details on WhatsApp instead: <a href={sent.whatsapp} target="_blank" rel="noopener noreferrer">open WhatsApp</a>.</span>
     </div>}
     <Button type="submit" size="lg" className="enquiry-submit" disabled={busy}>{busy ? <><Loader2 className="animate-spin" /> Sending...</> : <>Request a callback <Send /></>}</Button>
-    <p className="enquiry-hint">Prefer to talk now? {contact.phones.map((phone, i) => <span key={phone.tel}>{i > 0 && " / "}<a href={`tel:${phone.tel}`}>{phone.display}</a></span>)} or <a href={whatsappHref(contact, "Hello EduPulse Academy, I would like to know more about your programs.")} target="_blank" rel="noopener noreferrer">WhatsApp us</a></p>
+    <p className="enquiry-hint">Prefer to talk now? {contact.phones.map((phone, i) => <span key={phone.tel}>{i > 0 && " / "}<a href={`tel:${phone.tel}`}>{phone.display}</a></span>)} or <a href={chat.href} data-course={chat.course} target="_blank" rel="noopener noreferrer">WhatsApp us</a></p>
   </form>;
 }

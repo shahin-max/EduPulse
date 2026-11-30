@@ -9,7 +9,7 @@ import { BrandSelect } from "@/components/brand-select";
 import { BranchField, PHONE_PATTERN, usePublicBranches } from "@/components/enquiry-form";
 import { publicApi, type ApiBatch, type ApiCourse } from "@/lib/api";
 import { programs } from "@/lib/site";
-import { useContactInfo, whatsappHref } from "@/lib/site-content";
+import { useContactInfo, useWhatsAppLink, whatsappHref } from "@/lib/site-content";
 import { trackEvent } from "@/components/analytics";
 
 const NOT_SURE = "Not sure yet - need guidance";
@@ -169,6 +169,7 @@ function ProgramPickerFromUrl() {
 
 export default function AdmissionsPage({ courses, batches }: { courses: ApiCourse[]; batches: ApiBatch[] }) {
   const contact = useContactInfo();
+  const chat = useWhatsAppLink().href;
   const seats = batches.reduce((sum, b) => sum + (b.seatsAvailable ?? 0), 0);
   const phone = contact.phones[0];
   return <div className="course-page admissions-page">
@@ -265,7 +266,7 @@ export default function AdmissionsPage({ courses, batches }: { courses: ApiCours
         <aside className="admissions-card admissions-help" aria-label="Questions before applying">
           <p>Questions before applying?</p>
           {contact.phones.map(p => <a key={p.tel} href={`tel:${p.tel}`}><PhoneCall size={15} /> {p.display}</a>)}
-          <a href={whatsappHref(contact, "Hello EduPulse Academy, I have a question about admissions.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp us</a>
+          <a href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle size={15} /> WhatsApp us</a>
         </aside>
       </div>
     </section>
@@ -310,7 +311,7 @@ export default function AdmissionsPage({ courses, batches }: { courses: ApiCours
         </div>
         <div className="course-cta-actions">
           <Button asChild size="lg" className="course-cta-primary"><a href={`tel:${phone.tel}`}><PhoneCall size={16} /> Call {phone.display}</a></Button>
-          <Button asChild size="lg" className="admissions-cta-wa"><a href={whatsappHref(contact, "Hello EduPulse Academy, I would like to know about admissions.")} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a></Button>
+          <Button asChild size="lg" className="admissions-cta-wa"><a href={chat} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> WhatsApp</a></Button>
         </div>
       </div>
     </section>
