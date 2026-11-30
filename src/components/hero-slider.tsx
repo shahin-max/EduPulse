@@ -129,10 +129,15 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
             onFocus={() => setFocused(true)}
             onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false); }}
           >
+            {/* The page's one fixed heading: who and where, for search engines. The slides below rotate. */}
+            <h1 id="hero-title" className="hero-place">
+              <span className="hero-place-icon" aria-hidden="true"><MapPin size={14} /></span>
+              <span><strong>EduPulse Academy, Aligarh</strong><span className="hero-place-sep" aria-hidden="true"> · </span><span className="hero-place-rest">NEET, JEE, AISSEE &amp; AMU Entrance Coaching</span></span>
+            </h1>
             <div className="hero-slides" aria-live={paused ? "polite" : "off"}>
               {slides.map((s, i) => {
                 const active = i === index;
-                const Title = active ? motion.h1 : motion.p;
+                const Title = active ? motion.h2 : motion.p;
                 return (
                   <motion.div
                     key={i}
@@ -148,7 +153,7 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
                     animate={active ? "show" : "hide"}
                   >
                     {s.eyebrow && <motion.div variants={lineVariants} className="hero-eyebrow"><span aria-hidden="true" /> {s.eyebrow}</motion.div>}
-                    <Title variants={titleVariants} id={active ? "hero-title" : undefined} className="hero-title">
+                    <Title variants={titleVariants} className="hero-title">
                       <span className="hero-title-lead"><Words text={s.titleLead} /></span>{" "}
                       {s.titleEmphasis && <em><Words text={s.titleEmphasis} /></em>}
                     </Title>

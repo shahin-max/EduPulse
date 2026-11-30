@@ -27,15 +27,26 @@ export const absoluteUrl = (path: string) => `${SITE_URL}${path === "/" ? "" : p
  * Metadata for a public page: its title and description, its canonical address (so Google lists one URL per page)
  * and matching link previews for WhatsApp, Facebook and X. The share image comes from app/opengraph-image.
  */
-export function pageMetadata({ title, description, path }: { title?: string; description?: string; path: string }): Metadata {
+export function pageMetadata({ title, description, path, image, article }: {
+  title?: string; description?: string; path: string;
+  /** A page's own picture for link previews (an update's poster); the branded share image otherwise. */
+  image?: { url: string; alt: string };
+  /** News-style pages: shared as an article with its publish date. */
+  article?: { publishedTime?: string };
+}): Metadata {
   const shareTitle = title ? `${title} | ${SITE_NAME}` : HOME_TITLE;
   // A page's own openGraph replaces the layout's, so the share image is named here for every page.
-  const images = [{ url: SHARE_IMAGE, width: 1200, height: 630, alt: "EduPulse Academy, Aligarh: Learn Today, Lead Tomorrow" }];
+  const images = image
+    ? [{ url: image.url, alt: image.alt }]
+    : [{ url: SHARE_IMAGE, width: 1200, height: 630, alt: "EduPulse Academy, Aligarh: Learn Today, Lead Tomorrow" }];
+  const og = article
+    ? { type: "article" as const, ...(article.publishedTime ? { publishedTime: article.publishedTime } : {}) }
+    : { type: "website" as const };
   return {
     ...(title ? { title } : {}),
     description,
     alternates: { canonical: path },
-    openGraph: { type: "website", siteName: SITE_NAME, locale: "en_IN", url: path, title: shareTitle, description, images },
+    openGraph: { ...og, siteName: SITE_NAME, locale: "en_IN", url: path, title: shareTitle, description, images },
     twitter: { card: "summary_large_image", title: shareTitle, description, images },
   };
 }
@@ -98,6 +109,50 @@ export function courseJsonLd({ title, description, path }: { title: string; desc
     inLanguage: "en-IN",
     provider: { "@type": "EducationalOrganization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, sameAs: SITE_URL },
     hasCourseInstance: { "@type": "CourseInstance", courseMode: "Onsite", location: { "@type": "Place", name: SITE_NAME, address: { "@type": "PostalAddress", ...postalAddress }, hasMap: MAPS_URL } },
+  };
+}
+
+/** An update (news, results, admissions) as a schema.org NewsArticle published by the academy. */
+export function articleJsonLd({ title, description, path, date, image }: { title: string; description: string; path: string; date?: string; image?: string }) {
+  const url = absoluteUrl(path);
+  const picture = image ? (/^https?:/.test(image) ? image : absoluteUrl(image)) : `${SITE_URL}${SHARE_IMAGE}`;
+  return {
+    "@context": "https://schema.org",
+    "@type": "NewsArticle",
+    "@id": `${url}#article`,
+    headline: title.slice(0, 110),
+    description,
+    url,
+    mainEntityOfPage: url,
+    image: [picture],
+    inLanguage: "en-IN",
+    ...(date ? { datePublished: date, dateModified: date } : {}),
+    author: { "@id": `${SITE_URL}/#organization` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+  };
+}
+
+/** The teachers on /faculty as schema.org Person entries who work for the academy. */
+export function facultyJsonLd(people: { name: string; photo: string | null; qualification: string | null; specialization: string | null; subjects: string[] }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `${SITE_NAME} faculty`,
+    url: absoluteUrl("/faculty"),
+    itemListElement: people.map((p, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "Person",
+        name: p.name,
+        jobTitle: p.specialization ? `${p.specialization} Faculty` : "Faculty",
+        ...(p.photo ? { image: p.photo } : {}),
+        ...(p.qualification ? { hasCredential: { "@type": "EducationalOccupationalCredential", name: p.qualification } } : {}),
+        ...(p.subjects.length ? { knowsAbout: p.subjects } : {}),
+        worksFor: { "@id": `${SITE_URL}/#organization` },
+      },
+    })),
   };
 }
 

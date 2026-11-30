@@ -8,6 +8,7 @@ import { withPamphletUpdates } from "@/lib/pamphlets";
 import { siteIcon } from "@/lib/site-icons";
 import type { HomeResults } from "@/lib/home-content";
 import { departmentId, faculty as departments } from "@/lib/team";
+import { hasArticle, updateHref } from "@/lib/update-links";
 import { DEFAULT_FACULTY, DEFAULT_RESULTS_HEADER, formatUpdateDate, type FacultySectionText, type ResultsHeader, type UpdateItem, type UpdatesSection } from "@/lib/site-sections";
 
 /** "Results & achievements": only rendered when the academy has published real results. */
@@ -92,6 +93,8 @@ function UpdateLink({ item }: { item: UpdateItem }) {
 /** One update card: optional poster image, badge, date, summary and link. */
 export function UpdateCard({ item, headingLevel = 3 }: { item: UpdateItem; headingLevel?: 2 | 3 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
+  // The academy's own updates each have a page; the pamphlet cards open the pamphlet.
+  const article = hasArticle(item) ? updateHref(item) : null;
   return <li className="update-card" id={item.id}>
     {item.image
       ? <span className="update-image"><Image src={item.image} alt={item.imageAlt} fill sizes="(max-width: 700px) 92vw, (max-width: 1100px) 45vw, 360px" /></span>
@@ -101,9 +104,12 @@ export function UpdateCard({ item, headingLevel = 3 }: { item: UpdateItem; headi
         {item.badge && <span className="update-badge">{item.badge}</span>}
         {item.date && <time dateTime={item.date}><CalendarDays size={14} aria-hidden="true" /> {formatUpdateDate(item.date)}</time>}
       </span>
-      <Heading className="update-title">{item.title}</Heading>
-      {item.summary && <p className="update-summary">{item.summary}</p>}
-      <UpdateLink item={item} />
+      <Heading className="update-title">{article ? <Link href={article}>{item.title}</Link> : item.title}</Heading>
+      {item.summary && <p className={article ? "update-summary is-clamped" : "update-summary"}>{item.summary}</p>}
+      <span className="update-links">
+        <UpdateLink item={item} />
+        {article && (!item.linkHref || item.linkHref !== article) && <Link className="text-link" href={article} aria-label={`Read the full update: ${item.title}`}>{item.linkHref ? "Full update" : "Read the full update"} <ArrowRight size={16} /></Link>}
+      </span>
     </span>
   </li>;
 }
