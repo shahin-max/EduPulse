@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { useRef } from "react";
 import { MotionConfig, motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowRight, MapPin, Quote, Sparkles, Star, Trophy } from "lucide-react";
@@ -14,7 +14,6 @@ import { siteIcon } from "@/lib/site-icons";
 import { DEFAULT_ABOUT, splitStat, type AboutLeader, type AboutPageContent } from "@/lib/site-pages";
 import { MAP_EMBED_URL, MAPS_URL } from "@/lib/site";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 /** Text with line breaks ("A stronger foundation.\nA brighter future.") as React lines. */
 function Lines({ text }: { text: string }) {

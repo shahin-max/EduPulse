@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { useState } from "react";
 import { MotionConfig, motion, useScroll, useSpring } from "motion/react";
 import { ArrowRight, Award, Brain, ClipboardCheck, GraduationCap, LineChart, MessagesSquare, Sparkles, UserRound } from "lucide-react";
@@ -11,7 +11,6 @@ import { EASE, Reveal, TiltCard, Words, rise, stagger } from "@/components/motio
 import { departmentId, faculty, leaders } from "@/lib/team";
 import { teacherSubjects, type ApiFaculty } from "@/lib/api";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 const principles = [
   { title: "Concept-first teaching", text: "Every topic starts from the idea behind it, so students understand why before how.", icon: Brain },

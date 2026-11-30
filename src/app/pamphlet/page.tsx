@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import DownloadControls from "./download-controls";
 import PamphletCarousel from "./pamphlet-carousel";
+import MobileContactBar from "@/components/mobile-contact-bar";
 import logo from "../../../public/edupulse-logo.jpeg";
 import mark from "../../../public/logo-mark.png";
 import { publicData } from "@/lib/api";
@@ -72,6 +73,7 @@ export default async function PamphletPage() {
       <DownloadControls />
       </>} />
     </main>
+    <MobileContactBar />
     </div>
   );
 }

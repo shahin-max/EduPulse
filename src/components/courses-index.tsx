@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowRight, ChevronRight, Compass, MessageCircle, MessagesSquare, Rocket, Search, X } from "lucide-react";
@@ -13,7 +13,6 @@ import { courseCategories, courseDetails, type CourseCategory } from "@/lib/cour
 import { courseHref, programs } from "@/lib/site";
 import { useWhatsAppLink } from "@/lib/site-content";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 const courses = programs.map(program => ({ program, detail: courseDetails[program.slug] }));
 const categoryLabel = Object.fromEntries(courseCategories.map(c => [c.id, c.label])) as Record<CourseCategory, string>;

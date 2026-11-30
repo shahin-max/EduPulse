@@ -89,7 +89,7 @@ export default function PamphletCarousel({ sainik }: { sainik: React.ReactNode }
   return (
     <div className="pc">
       <header className="pc-bar">
-        <Link href="/" className="pamphlet-back"><span aria-hidden="true">←</span> <span className="pc-back-text">EduPulse website</span></Link>
+        <Link href="/" className="pamphlet-back" aria-label="Back to the EduPulse website"><span aria-hidden="true">←</span> <span className="pc-back-text">EduPulse website</span></Link>
         <nav className="pc-tabs" aria-label="Pamphlets">
           {slides.map((s, i) => <button key={s.id} type="button" aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>{s.name}</button>)}
         </nav>

@@ -49,9 +49,9 @@ export default function HeroScene3D({ slide }: { slide: number }) {
       positions[i * 3] = (Math.random() * 2 - 1) * BOUNDS.x;
       positions[i * 3 + 1] = (Math.random() * 2 - 1) * BOUNDS.y;
       positions[i * 3 + 2] = (Math.random() * 2 - 1) * BOUNDS.z;
-      velocities[i * 3] = (Math.random() - 0.5) * 0.006;
-      velocities[i * 3 + 1] = (Math.random() - 0.5) * 0.006;
-      velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.004;
+      velocities[i * 3] = (Math.random() - 0.5) * 0.012; // per frame at 30 fps
+      velocities[i * 3 + 1] = (Math.random() - 0.5) * 0.012;
+      velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.008;
     }
     const pointGeometry = new THREE.BufferGeometry();
     pointGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -132,7 +132,10 @@ export default function HeroScene3D({ slide }: { slide: number }) {
           const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
           const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
           if (dx * dx + dy * dy + dz * dz < link2) {
-            linkPositions.set([positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], positions[j * 3], positions[j * 3 + 1], positions[j * 3 + 2]], n * 6);
+            // Written in place: no new array per link per frame (that garbage was a steady cost).
+            const o = n * 6;
+            linkPositions[o] = positions[i * 3]; linkPositions[o + 1] = positions[i * 3 + 1]; linkPositions[o + 2] = positions[i * 3 + 2];
+            linkPositions[o + 3] = positions[j * 3]; linkPositions[o + 4] = positions[j * 3 + 1]; linkPositions[o + 5] = positions[j * 3 + 2];
             n++;
           }
         }
@@ -143,17 +146,20 @@ export default function HeroScene3D({ slide }: { slide: number }) {
 
     function render(time: number) {
       if (slideRef.current !== lastSlide) { swing += 0.55; lastSlide = slideRef.current; }
-      group.rotation.y += (swing + pointer.x * 0.18 - group.rotation.y) * 0.035;
-      group.rotation.x += (pointer.y * 0.1 - group.rotation.x) * 0.035;
+      group.rotation.y += (swing + pointer.x * 0.18 - group.rotation.y) * 0.068;
+      group.rotation.x += (pointer.y * 0.1 - group.rotation.x) * 0.068;
       ringA.rotation.z = time * 0.00012;
       ringB.rotation.z = -time * 0.00009;
       ringA.position.y = 0.2 + Math.sin(time * 0.0006) * 0.15;
       renderer.render(scene, camera);
     }
 
+    // The drift is slow, so 30 frames a second looks the same as 60 at half the work.
+    let last = 0;
     function loop(time: number) {
       frame = requestAnimationFrame(loop);
-      if (!visible || document.hidden) return;
+      if (!visible || document.hidden || time - last < 32) return;
+      last = time;
       step();
       render(time);
     }
@@ -174,5 +180,5 @@ export default function HeroScene3D({ slide }: { slide: number }) {
     };
   }, []);
 
-  return <div ref={mountRef} className="hero-3d" aria-hidden="true" />;
+  return <div ref={mountRef} className="hero-3d hero-live" aria-hidden="true" />;
 }

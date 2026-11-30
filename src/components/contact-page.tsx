@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { MotionConfig, motion, useScroll, useSpring } from "motion/react";
@@ -13,7 +13,6 @@ import { useContactInfo, useWhatsAppLink } from "@/lib/site-content";
 import type { ContactInfo } from "@/lib/site-sections";
 import { MAP_EMBED_URL, MAPS_URL } from "@/lib/site";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 const quickLinks = (contact: ContactInfo, whatsapp: string) => {
   return [

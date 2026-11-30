@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform, type Variants } from "motion/react";
 import { ArrowRight, ChevronLeft, ChevronRight, MapPin, Pause, Play, Sparkles } from "lucide-react";
@@ -12,7 +12,6 @@ import { usePrograms } from "@/lib/site-content";
 import { DEFAULT_HERO, type HeroSection } from "@/lib/site-sections";
 import { WatchVideoButton, WatchVideoDialog } from "@/components/watch-video";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 const INTERVAL_MS = 7000;
 const SWIPE_PX = 50;
@@ -39,16 +38,12 @@ const photoVariants: Variants = {
   previous: { clipPath: "circle(150% at 78% 40%)", zIndex: 1, transition: { duration: 0 } },
   idle: { clipPath: "circle(0% at 78% 40%)", zIndex: 0, transition: { duration: 0 } },
 };
-const kenBurnsVariants: Variants = {
-  active: { scale: 1, x: "0%", transition: { duration: INTERVAL_MS / 1000 + 2, ease: "easeOut" } },
-  previous: { scale: 1 },
-  idle: { scale: 1.18, x: "2%", transition: { duration: 0 } },
-};
 
-function Words({ text }: { text: string }) {
+/** `start` numbers the words across the title (--w), for the CSS stagger of the first slide's entrance. */
+function Words({ text, start = 0 }: { text: string; start?: number }) {
   const words = text.split(" ");
   return words.map((word, i) => (
-    <Fragment key={i}><span className="hero-word"><motion.span variants={wordVariants}>{word}</motion.span></span>{i < words.length - 1 ? " " : null}</Fragment>
+    <Fragment key={i}><span className="hero-word"><motion.span variants={wordVariants} style={{ "--w": start + i } as CSSProperties}>{word}</motion.span></span>{i < words.length - 1 ? " " : null}</Fragment>
   ));
 }
 
@@ -138,24 +133,28 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
               {slides.map((s, i) => {
                 const active = i === index;
                 const Title = active ? motion.h2 : motion.p;
+                // The first slide is in the server HTML already visible, and its entrance runs as a CSS animation from
+                // the first paint (globals.css, .is-intro), instead of waiting for JavaScript to load before the
+                // headline can appear. From the first slide change on, motion animates the slides as before.
+                const intro = i === 0 && previous === -1;
                 return (
                   <motion.div
                     key={i}
                     id={`hero-slide-${i}`}
-                    className={`hero-slide-copy${active ? " is-active" : ""}`}
+                    className={`hero-slide-copy${active ? " is-active" : ""}${intro ? " is-intro" : ""}`}
                     role="group"
                     aria-roledescription="slide"
                     aria-label={`${i + 1} of ${count}`}
                     aria-hidden={!active}
                     inert={!active}
                     variants={copyVariants}
-                    initial={i === 0 ? "hide" : false}
+                    initial={false}
                     animate={active ? "show" : "hide"}
                   >
                     {s.eyebrow && <motion.div variants={lineVariants} className="hero-eyebrow"><span aria-hidden="true" /> {s.eyebrow}</motion.div>}
                     <Title variants={titleVariants} className="hero-title">
                       <span className="hero-title-lead"><Words text={s.titleLead} /></span>{" "}
-                      {s.titleEmphasis && <em><Words text={s.titleEmphasis} /></em>}
+                      {s.titleEmphasis && <em><Words text={s.titleEmphasis} start={s.titleLead.split(" ").length} /></em>}
                     </Title>
                     {s.subtitle && <motion.p variants={lineVariants} className="hero-subtitle">{s.subtitle}</motion.p>}
                     <motion.div variants={lineVariants} className="hero-actions">
@@ -209,9 +208,6 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
 
           <motion.div
             className="hero-visual"
-            initial={{ opacity: 0, y: 30, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
             onPointerMove={e => {
               const r = e.currentTarget.getBoundingClientRect();
               px.set((e.clientX - r.left) / r.width - 0.5);
@@ -226,9 +222,11 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
                   const state = i === index ? "active" : i === previous ? "previous" : "idle";
                   return (
                     <motion.div key={i} className="hero-photo" variants={photoVariants} initial={i === 0 ? "active" : "idle"} animate={state} aria-hidden={i !== index}>
-                      <motion.div className="hero-photo-inner" variants={kenBurnsVariants}>
+                      {/* Slow "Ken Burns" zoom as a CSS animation (globals.css), so it runs on the GPU instead of
+                          re-styling the photo from JavaScript on every frame. The first slide starts still. */}
+                      <div className={`hero-photo-inner is-${state === "active" && previous === -1 ? "still" : state}`}>
                         <Image src={s.image} alt={i === index ? s.imageAlt : ""} fill sizes="(max-width: 1000px) 100vw, 50vw" priority={i === 0} style={{ objectPosition: s.imagePosition }} />
-                      </motion.div>
+                      </div>
                     </motion.div>
                   );
                 })}
@@ -250,7 +248,7 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
         </div>
 
         <div className="page-container">
-          <motion.aside className="hero-dock" aria-labelledby="hero-programs-title" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.35 }}>
+          <aside className="hero-dock" aria-labelledby="hero-programs-title">
             <div className="hero-dock-head">
               {hero.dockKicker && <p className="hero-programs-kicker">{hero.dockKicker}</p>}
               <h2 id="hero-programs-title">{hero.dockTitle}</h2>
@@ -269,7 +267,7 @@ export default function HeroSlider({ hero = DEFAULT_HERO }: { hero?: HeroSection
               })}
             </ul>
             <Link href="/courses" className="hero-dock-link" aria-label="Explore all programs">All programs <ArrowRight size={15} /></Link>
-          </motion.aside>
+          </aside>
         </div>
       </div>
     </MotionConfig>

@@ -1,5 +1,5 @@
 /* Ported from the phomplete pamphlet site; every rule is scoped to .pamphlet-page. */
-.pamphlet-page { color-scheme: light; --forest: #173f2a; --green: #479a4c; --ink: #173f2a; --muted: #637869; --line: #dce6dd; --tint: #f1f6f0; }
+.pamphlet-page { color-scheme: light; --forest: #173f2a; --green: #479a4c; --ink: #173f2a; --muted: #55695b; --line: #dce6dd; --tint: #f1f6f0; }
 .pamphlet-page * { box-sizing: border-box; }
 .pamphlet-page { margin: 0; background: #eaf0e9; color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
 .pamphlet-page a { color: inherit; text-decoration: none; }
@@ -24,6 +24,7 @@
 .pamphlet-page .admissions-badge { display: flex; align-items: center; gap: 7px; font-size: 9px; letter-spacing: 1.5px; font-weight: 700; }
 .pamphlet-page .admissions-badge i { width: 6px; height: 6px; background: #87c68a; border-radius: 50%; box-shadow: 0 0 0 4px #479a4c30; }
 .pamphlet-page .panel-number { font-size: 8px; letter-spacing: 1.1px; opacity: .65; }
+.pamphlet-page .preparation-panel .panel-number { opacity: 1; color: #5a7064; }
 .pamphlet-page h1 { font-size: clamp(30px, 3.2vw, 43px); font-weight: 900; line-height: 1; letter-spacing: -1.4px; }
 .pamphlet-page h1 > span { display: block; margin-top: 11px; color: #b9dbbb; font-family: Georgia, serif; font-weight: 400; font-size: 34px; line-height: 1.15; letter-spacing: -.8px; }
 .pamphlet-page .class-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 20px 0; }
@@ -41,7 +42,7 @@
 .pamphlet-page .date-list p { font-size: 11px; color: #b9cdbf; margin-bottom: 4px; }
 .pamphlet-page .date-list strong { font-size: 16px; }
 .pamphlet-page .admission-footnote { margin-top: 14px; font-size: 10px; color: #b9cdbf; }
-.pamphlet-page .section-label { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; color: var(--green); }
+.pamphlet-page .section-label { font-size: 9px; font-weight: 800; letter-spacing: 1.5px; color: #3a7d3f; /* 5:1 on white */ }
 .pamphlet-page .preparation-heading { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
 .pamphlet-page .enrol-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; margin-bottom: 7px; color: var(--muted); }
 .pamphlet-page h2 { font-size: 39px; line-height: 1.05; font-weight: 900; letter-spacing: -1.3px; }
@@ -197,9 +198,12 @@
 .pamphlet-page .pc-button-ghost { background: white; color: var(--forest); border: 1px solid #c8d8c9; }
 .pamphlet-page .pc-button-ghost:hover { background: var(--tint); }
 .pamphlet-page .pc-foot { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 10px 20px 12px; }
-.pamphlet-page .pc-dots { display: flex; gap: 8px; }
-.pamphlet-page .pc-dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 999px; background: #b7cbb9; cursor: pointer; transition: width .25s, background .25s; }
-.pamphlet-page .pc-dots button[aria-current] { width: 26px; background: var(--forest); }
+/* Each dot is a 24px tap target; the visible dot is drawn inside it. */
+.pamphlet-page .pc-dots { display: flex; }
+.pamphlet-page .pc-dots button { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pamphlet-page .pc-dots button::before { content: ''; width: 9px; height: 9px; border-radius: 999px; background: #b7cbb9; transition: width .25s, background .25s; }
+.pamphlet-page .pc-dots button[aria-current] { min-width: 34px; }
+.pamphlet-page .pc-dots button[aria-current]::before { width: 26px; background: var(--forest); }
 .pamphlet-page .pc-count { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .4px; }
 @media (max-width: 900px) {
   .pamphlet-page .pc-bar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }
@@ -218,3 +222,6 @@
   .pamphlet-page .pc-track { display: block; overflow: visible; }
   .pamphlet-page .pc-slide { height: auto; overflow: visible; }
 }
+
+/* Room for the mobile contact bar (components/mobile-contact-bar.tsx) so it never covers the download buttons. */
+@media (max-width: 767.98px) { .pamphlet-page:has(> .mobile-contact-bar) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); } }

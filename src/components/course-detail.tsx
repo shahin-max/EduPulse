@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import dynamic from "next/dynamic";
+import HeroScene3D from "@/components/hero-scene";
 import { useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring, useTransform } from "motion/react";
 import { ArrowRight, CalendarCheck, CalendarDays, Check, ChevronDown, MapPin, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
@@ -14,7 +14,6 @@ import { courseDetails } from "@/lib/courses";
 import { courseHref, programs } from "@/lib/site";
 import { useContactInfo, usePrograms, useWhatsAppLink } from "@/lib/site-content";
 
-const HeroScene3D = dynamic(() => import("@/components/hero-scene-3d"), { ssr: false });
 
 function Faq({ q, a, open, onToggle, id }: { q: string; a: string; open: boolean; onToggle: () => void; id: string }) {
   return (
