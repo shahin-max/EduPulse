@@ -7,12 +7,7 @@ import { IMAGE_PAMPHLETS } from "@/lib/pamphlets";
 
 // Shown until an admin publishes `site.ticker` in the website content.
 export const defaultTickerItems = [
-  "SAINIK SCHOOL ADMISSION 2027",
-  "AISSEE 2027 forms out – 3 November 2026",
-  "Class VI & Class IX · Session 2027–28",
-  "Apply online: 3 Nov – 2 Dec 2026",
-  "Entrance exam: 31 January 2027",
-  "Enrol now for AISSEE 2027 preparation",
+  "ADMISSIONS OPEN – new batches from January",
   "Call 7015628794 | 9627232324",
 ];
 

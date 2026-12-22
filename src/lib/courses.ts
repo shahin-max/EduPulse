@@ -106,7 +106,7 @@ const courseList: CourseDetail[] = [
     faqs: [
       { q: "Who conducts AISSEE?", a: "The All India Sainik Schools Entrance Exam is conducted by the National Testing Agency (NTA). Always check the current NTA notice for eligibility, age limits and dates." },
       { q: "What does the Class VI paper cover?", a: "Recent papers have had Language, Mathematics, Intelligence and General Knowledge sections, with Mathematics carrying the most marks. We follow the latest official pattern each session." },
-      { q: "Where can I see the AISSEE 2027 details?", a: "Our AISSEE 2027 pamphlet has the key dates and details; you can open it from the top banner of this site." },
+      { q: "Where can I see the AISSEE 2027 details?", a: "The official AISSEE notice and dates are on the NTA website (exams.nta.nic.in/sainik-school-society). Call or WhatsApp us and we will help with the form and the preparation plan." },
       { q: "What are the batch timings and fees?", a: askTeam },
     ],
   },

@@ -1,15 +1,15 @@
 import { leaders as defaultLeaders } from "@/lib/team";
 import type { SiteIconName } from "@/lib/site-icons";
-import { href, icon, image, isObj, list, text, type Obj } from "@/lib/site-sections";
+import { icon, image, isObj, list, text, type Obj } from "@/lib/site-sections";
 import { toEmbed } from "@/lib/video-embed";
 
 /**
- * The About, Gallery and Pamphlet pages as the academy edits them in Admin → Website. Same rules
+ * The About and Gallery pages as the academy edits them in Admin → Website. Same rules
  * as site-sections.ts: one website_content block per page with a JSON body, defaults identical to
  * the pages before they became editable, and every field checked on the way in.
  */
 
-export const PAGE_KEYS = { about: "page.about", gallery: "page.gallery", pamphlet: "page.pamphlet" } as const;
+export const PAGE_KEYS = { about: "page.about", gallery: "page.gallery" } as const;
 
 // ---------------------------------------------------------------------------
 // About
@@ -217,7 +217,8 @@ export const DEFAULT_GALLERY_PAGE: GalleryPageContent = {
   categories: ["Courses", "Activities", "Outings", "Celebrations", "Achievements"],
   items: [
     { kind: "video", image: "/gallery/courses-ad-poster.jpg", video: "/gallery/courses-ad.mp4", title: "Our programmes, explained", category: "Courses", description: "Sainik School, RMS & RIMC, NDA & IMU-CET, AMU & JMI entrance, Study in Germany and German A1–A2, with voice-over.", alt: "Narrated advertisement video for EduPulse's Sainik School, RMS and RIMC entrance, AMU and JMI entrance, Study in Germany and German language programmes", position: "center top" },
-    { kind: "photo", image: "/gallery/e.jpeg", video: "", title: "Sainik School Admission 2027", category: "Courses", description: "AISSEE 2027 preparation for Class VI and Class IX: forms 3 Nov – 2 Dec 2026, exam 31 January 2027.", alt: "EduPulse pamphlet for Sainik School Admission 2027 (AISSEE), Class VI and Class IX", position: "center top" },
+    { kind: "photo", image: "/gallery/amu.jpeg", video: "", title: "AMU Entrance: new batch", category: "Courses", description: "New batch from 2nd January for AMU Class 6th, 9th and 11th entrance, with IITian mentors.", alt: "EduPulse pamphlet for AMU entrance exam preparation: new batch from 2nd January, Class 6th, 9th and 11th entrance", position: "center top" },
+    { kind: "photo", image: "/gallery/rimc.jpeg", video: "", title: "RIMC June Batch", category: "Courses", description: "Starts by 1st January, scholarship test on 25th December, with an application form.", alt: "EduPulse pamphlet for the RIMC June batch with scholarship test and application form", position: "center top" },
     { kind: "photo", image: "/gallery/d.jpeg", video: "", title: "NDA & IMU-CET Entrance", category: "Courses", description: "Defence and merchant navy careers: NDA with SSB interview guidance, and IMU-CET.", alt: "EduPulse pamphlet for NDA and IMU-CET entrance exam preparation, with army and navy cadets", position: "center top" },
     { kind: "photo", image: "/gallery/a.jpeg", video: "", title: "Study in Germany: Ausbildung", category: "Courses", description: "Learn while you work, earn during your training, with full admission guidance.", alt: "EduPulse pamphlet for the Ausbildung vocational training programme in Germany, with a student in front of the Brandenburg Gate", position: "center top" },
     { kind: "photo", image: "/gallery/b.jpeg", video: "", title: "AMU & JMI Entrance", category: "Courses", description: "Expert faculty, full syllabus coverage and regular mock tests.", alt: "EduPulse pamphlet for AMU and JMI entrance exam preparation, showing both university campuses", position: "center top" },
@@ -282,118 +283,6 @@ export function parseGalleryPage(o: Obj | null): GalleryPageContent {
     note: text(o.note, 300, d.note, true),
     categories: categories.length ? categories : d.categories,
     items,
-  };
-}
-
-// ---------------------------------------------------------------------------
-// Pamphlet (/pamphlet)
-// ---------------------------------------------------------------------------
-
-export type PamphletDate = { label: string; value: string };
-export type PamphletContent = {
-  pageTitle: string;
-  pageDescription: string;
-  headerMessage: string;
-  headerSub: string;
-  badge: string;
-  panelOne: string;
-  titleTop: string;
-  titleSub: string;
-  classes: string[];
-  session: string;
-  noticeLabel: string;
-  noticeValue: string;
-  dates: PamphletDate[];
-  footnote: string;
-  panelTwo: string;
-  sectionLabel: string;
-  enrolLabel: string;
-  examTitle: string;
-  examSub: string;
-  guidance: string;
-  subjects: string[];
-  contactEyebrow: string;
-  contactTitle: string;
-  location: string;
-  footerLead: string;
-  footerAccent: string;
-  portalLabel: string;
-  portalUrl: string;
-};
-
-export const DEFAULT_PAMPHLET: PamphletContent = {
-  pageTitle: "Sainik School Admission 2027",
-  pageDescription: "Prepare for AISSEE 2027 with Edupulse Academy, Aligarh. Sainik School entrance preparation for Class VI and Class IX. Learn Smart. Lead Ahead.",
-  headerMessage: "Learn Smart. Lead Ahead.",
-  headerSub: "ALIGARH · ACADEMIC SESSION 2027–28",
-  badge: "ADMISSIONS 2027",
-  panelOne: "01 / YOUR NEXT CHAPTER",
-  titleTop: "SAINIK SCHOOL",
-  titleSub: "A brighter future\nstarts here.",
-  classes: ["CLASS VI", "CLASS IX"],
-  session: "2027–28",
-  noticeLabel: "AISSEE 2027 FORMS OUT",
-  noticeValue: "3 November 2026",
-  dates: [
-    { label: "Online applications", value: "3 November – 2 December 2026" },
-    { label: "Entrance examination", value: "31 January 2027" },
-  ],
-  footnote: "Big ambitions. Strong foundations. Confident beginnings.",
-  panelTwo: "02 / GET A HEAD START",
-  sectionLabel: "PREPARE WITH EDUPULSE",
-  enrolLabel: "ENROL NOW FOR",
-  examTitle: "AISSEE 2027",
-  examSub: "PREPARATION",
-  guidance: "Expert guidance for entrance preparation.",
-  subjects: ["Mathematics", "Intelligence", "Language / English", "General Knowledge", "Science", "Social Science"],
-  contactEyebrow: "LET’S BUILD YOUR CHILD’S FUTURE",
-  contactTitle: "Your next step starts with a call.",
-  location: "Edupulse Academy, Aligarh",
-  footerLead: "LEARN SMART.",
-  footerAccent: "LEAD AHEAD.",
-  portalLabel: "exams.nta.nic.in/sainik-school-society",
-  portalUrl: "https://exams.nta.nic.in/sainik-school-society",
-};
-
-export function parsePamphlet(o: Obj | null): PamphletContent {
-  const d = DEFAULT_PAMPHLET;
-  if (!o) return d;
-  const strings = (v: unknown, max: number, each: number, fallback: string[]) => {
-    const items = list(v, max).map(x => text(x, each, "")).filter(Boolean);
-    return Array.isArray(v) ? items : fallback;
-  };
-  const t = (k: keyof PamphletContent, max: number, allowEmpty = true) => text(o[k], max, d[k] as string, allowEmpty);
-  const dates = list(o.dates, 4).filter(isObj).map(x => ({ label: text(x.label, 60, ""), value: text(x.value, 80, "") })).filter(x => x.label && x.value);
-  const portalUrl = href(o.portalUrl, "", true);
-  return {
-    pageTitle: t("pageTitle", 80, false),
-    pageDescription: t("pageDescription", 300),
-    headerMessage: t("headerMessage", 60),
-    headerSub: t("headerSub", 80),
-    badge: t("badge", 40),
-    panelOne: t("panelOne", 40),
-    titleTop: t("titleTop", 40, false),
-    titleSub: t("titleSub", 80),
-    classes: strings(o.classes, 4, 20, d.classes),
-    session: t("session", 20),
-    noticeLabel: t("noticeLabel", 60),
-    noticeValue: t("noticeValue", 60),
-    dates: Array.isArray(o.dates) ? dates : d.dates,
-    footnote: t("footnote", 120),
-    panelTwo: t("panelTwo", 40),
-    sectionLabel: t("sectionLabel", 40),
-    enrolLabel: t("enrolLabel", 40),
-    examTitle: t("examTitle", 30, false),
-    examSub: t("examSub", 30),
-    guidance: t("guidance", 120),
-    subjects: strings(o.subjects, 10, 40, d.subjects),
-    contactEyebrow: t("contactEyebrow", 60),
-    contactTitle: t("contactTitle", 80),
-    location: t("location", 80),
-    footerLead: t("footerLead", 40),
-    footerAccent: t("footerAccent", 40),
-    portalLabel: t("portalLabel", 80),
-    portalUrl: /^https:\/\//.test(portalUrl) ? portalUrl : (o.portalUrl === "" ? "" : d.portalUrl),
   };
 }
 

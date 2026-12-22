@@ -1,7 +1,7 @@
 import { Award, BookOpen, GraduationCap, Medal, Microscope, Plane, Shield, Ship, Stethoscope, Swords, type LucideIcon } from "lucide-react";
 
 export const contact = {
-  // Same numbers as the Sainik School pamphlet (/pamphlet). The first one is also used for WhatsApp.
+  // Same numbers as on the printed pamphlets. The first one is also used for WhatsApp.
   phones: [
     { display: "+91 70156 28794", tel: "+917015628794" },
     { display: "+91 96272 32324", tel: "+919627232324" },

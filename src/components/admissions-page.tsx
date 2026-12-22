@@ -208,7 +208,7 @@ export default function AdmissionsPage({ courses, batches }: { courses: ApiCours
             <li><CheckCircle2 size={16} /> Guidance on the right course and batch</li>
             <li><CheckCircle2 size={16} /> Portal login for classes, material and tests</li>
           </ul>
-          <Link href="/pamphlet" className="admissions-pass-link"><FileText size={18} /><span>Sainik School Admission 2027<small>View the pamphlet</small></span><ArrowRight size={16} /></Link>
+          <Link href="/pamphlet" className="admissions-pass-link"><FileText size={18} /><span>Course pamphlets<small>AMU entrance, RIMC June batch and more</small></span><ArrowRight size={16} /></Link>
         </aside>
       </div>
     </section>

@@ -146,7 +146,7 @@ export const DEFAULT_HERO: HeroSection = {
       eyebrow: "RMS & SAINIK SCHOOL ENTRANCE",
       titleLead: "Discipline that builds", titleEmphasis: "future leaders.",
       subtitle: "Focused preparation for Rashtriya Military School and Sainik School entrance exams, with timed practice tests.",
-      ctaLabel: "See AISSEE 2027 details", ctaHref: "/pamphlet",
+      ctaLabel: "Explore AISSEE Class 6", ctaHref: "/courses/aissee-class-6",
       image: "/hero/sainik.jpg", // CIMT HOOGHLY — unsplash.com/photos/I4lLt9g8i3k
       imageAlt: "Students in uniform writing at their desks while a teacher checks their work",
       imagePosition: "center 45%", badge: "AISSEE 2027 preparation",
@@ -198,19 +198,7 @@ export const DEFAULT_UPDATES: UpdatesSection = {
   titleAccent: "from EduPulse.",
   intro: "Admissions, exam dates, new batches and results. Check back often.",
   homeCount: 3,
-  items: [
-    {
-      id: "aissee-2027",
-      title: "Sainik School Admission 2027 (AISSEE)",
-      date: "2026-11-03",
-      summary: "AISSEE 2027 forms are out for Class VI and Class IX. Apply online from 3 November to 2 December 2026; the entrance exam is on 31 January 2027. Enrol now for our AISSEE 2027 preparation.",
-      badge: "Admissions open",
-      image: "",
-      imageAlt: "",
-      linkLabel: "View the pamphlet",
-      linkHref: "/pamphlet",
-    },
-  ],
+  items: [],
 };
 
 export const DEFAULT_RESULTS_HEADER: ResultsHeader = {

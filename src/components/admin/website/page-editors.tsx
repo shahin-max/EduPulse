@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  ABOUT_SECTION_IDS, isLocalVideo, type AboutLeader, type AboutPageContent, type AboutSectionId, type GalleryItem, type GalleryPageContent, type PamphletContent,
+  ABOUT_SECTION_IDS, isLocalVideo, type AboutLeader, type AboutPageContent, type AboutSectionId, type GalleryItem, type GalleryPageContent,
 } from "@/lib/site-pages";
 import { toEmbed } from "@/lib/video-embed";
 import { IconField, ImageField, ListEditor, TextAreaField, TextField } from "./fields";
@@ -225,77 +225,6 @@ export function GalleryPageEditor({ value, onChange }: EditorProps<GalleryPageCo
         create={(): GalleryItem => ({ kind: "photo", image: "", video: "", title: "", category: v.categories[0] ?? "", description: "", alt: "", position: "center" })}
         itemLabel={i => `${i.kind === "video" ? "Video" : "Photo"}: ${i.title || "untitled"}`}
         render={(item, update) => <GalleryItemFields item={item} update={update} categories={v.categories} />} />
-    </Group>
-  </div>;
-}
-
-// ---------------------------------------------------------------------------
-// Pamphlet
-// ---------------------------------------------------------------------------
-
-export function PamphletEditor({ value, onChange }: EditorProps<PamphletContent>) {
-  const v = value;
-  const t = (k: keyof PamphletContent) => (s: string) => onChange({ ...v, [k]: s });
-  return <div className="grid gap-5">
-    <Group title="Page">
-      <TextField label="Browser tab title" required value={v.pageTitle} max={80} onChange={t("pageTitle")} />
-      <TextAreaField label="Description for Google" value={v.pageDescription} max={300} rows={2} onChange={t("pageDescription")} />
-    </Group>
-    <Group title="Header">
-      <div className={grid2}>
-        <TextField label="Message" value={v.headerMessage} max={60} onChange={t("headerMessage")} />
-        <TextField label="Line under it" value={v.headerSub} max={80} hint="Use “ · ” to separate parts." onChange={t("headerSub")} />
-      </div>
-    </Group>
-    <Group title="Left panel: admissions">
-      <div className={grid2}>
-        <TextField label="Badge" value={v.badge} max={40} onChange={t("badge")} />
-        <TextField label="Corner text" value={v.panelOne} max={40} onChange={t("panelOne")} />
-        <TextField label="Big title" required value={v.titleTop} max={40} onChange={t("titleTop")} />
-        <TextAreaField label="Title second line" value={v.titleSub} max={80} rows={2} hint="Press Enter for a new line." onChange={t("titleSub")} />
-      </div>
-      <StringList label="Classes" items={v.classes} onChange={classes => onChange({ ...v, classes })} max={4} each={20} addLabel="Add a class" placeholder="CLASS VI" />
-      <div className={grid2}>
-        <TextField label="Academic session" value={v.session} max={20} onChange={t("session")} />
-        <div />
-        <TextField label="Highlight: label" value={v.noticeLabel} max={60} onChange={t("noticeLabel")} />
-        <TextField label="Highlight: date or text" value={v.noticeValue} max={60} onChange={t("noticeValue")} />
-      </div>
-      <div className="grid gap-2">
-        <p className="text-sm font-medium">Important dates</p>
-        <ListEditor items={v.dates} onChange={dates => onChange({ ...v, dates })} create={() => ({ label: "", value: "" })} max={4} addLabel="Add a date"
-          itemLabel={d => d.label || "Date"}
-          render={(d, update) => <div className={grid2}>
-            <TextField label="What" required value={d.label} max={60} onChange={label => update({ ...d, label })} />
-            <TextField label="When" required value={d.value} max={80} onChange={value => update({ ...d, value })} />
-          </div>} />
-      </div>
-      <TextField label="Closing line" value={v.footnote} max={120} onChange={t("footnote")} />
-    </Group>
-    <Group title="Right panel: preparation">
-      <div className={grid2}>
-        <TextField label="Label" value={v.sectionLabel} max={40} onChange={t("sectionLabel")} />
-        <TextField label="Corner text" value={v.panelTwo} max={40} onChange={t("panelTwo")} />
-        <TextField label="Small line above the title" value={v.enrolLabel} max={40} onChange={t("enrolLabel")} />
-        <TextField label="Title" required value={v.examTitle} max={30} onChange={t("examTitle")} />
-        <TextField label="Title second line" value={v.examSub} max={30} onChange={t("examSub")} />
-        <TextField label="Text" value={v.guidance} max={120} onChange={t("guidance")} />
-      </div>
-      <StringList label="Subjects" items={v.subjects} onChange={subjects => onChange({ ...v, subjects })} max={10} each={40} addLabel="Add a subject" />
-      <div className={grid2}>
-        <TextField label="Contact box: small line" value={v.contactEyebrow} max={60} onChange={t("contactEyebrow")} />
-        <TextField label="Contact box: title" value={v.contactTitle} max={80} onChange={t("contactTitle")} />
-        <TextField label="Location line" value={v.location} max={80} onChange={t("location")} />
-      </div>
-      <p className="text-xs text-muted-foreground">The phone numbers come from “Contact details &amp; footer”.</p>
-    </Group>
-    <Group title="Footer">
-      <div className={grid2}>
-        <TextField label="Motto" value={v.footerLead} max={40} onChange={t("footerLead")} />
-        <TextField label="Motto (bold part)" value={v.footerAccent} max={40} onChange={t("footerAccent")} />
-        <TextField label="Official portal link" value={v.portalUrl} max={300} hint="Must start with https://. Leave empty to hide." onChange={t("portalUrl")} />
-        <TextField label="Official portal text" value={v.portalLabel} max={80} onChange={t("portalLabel")} />
-      </div>
     </Group>
   </div>;
 }

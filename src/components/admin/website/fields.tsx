@@ -49,7 +49,7 @@ const PAGE_LINKS: { label: string; href: string }[] = [
   { label: "Admissions", href: "/admissions" },
   { label: "Contact / enquiry form", href: "/contact" },
   { label: "Latest updates", href: "/updates" },
-  { label: "Sainik School pamphlet", href: "/pamphlet" },
+  { label: "Pamphlets", href: "/pamphlet" },
   { label: "Faculty", href: "/faculty" },
   { label: "Gallery", href: "/gallery" },
   { label: "About us", href: "/aboutus" },

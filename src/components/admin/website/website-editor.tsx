@@ -28,8 +28,8 @@ import {
   ResultsHeaderEditor, UpdatesEditor, type EditorProps,
 } from "./section-editors";
 import WebsiteContent from "./website-content";
-import { AboutEditor, GalleryPageEditor, PamphletEditor } from "./page-editors";
-import { isLocalVideo, PAGE_KEYS, parseAbout, parseGalleryPage, parsePamphlet } from "@/lib/site-pages";
+import { AboutEditor, GalleryPageEditor } from "./page-editors";
+import { isLocalVideo, PAGE_KEYS, parseAbout, parseGalleryPage } from "@/lib/site-pages";
 import { toEmbed } from "@/lib/video-embed";
 
 type Blocks = ContentBlock[];
@@ -122,14 +122,6 @@ SECTIONS.push(
       ...need(v.items.every(i => i.title.trim()), "Every photo and video needs a title."),
       ...need(v.items.every(i => i.kind === "video" || !!i.image), "Every photo needs an uploaded picture."),
       ...need(v.items.every(i => i.kind === "photo" || isLocalVideo(i.video.trim()) || !!toEmbed(i.video.trim())), "Every video needs a YouTube, Vimeo or Google Drive link."),
-    ],
-  },
-  {
-    id: "pamphlet", group: "Other pages", name: "Pamphlet", description: "The /pamphlet page (Sainik School admissions): every text, date and subject. It can also be downloaded as an image from the page.", key: PAGE_KEYS.pamphlet, parse: parsePamphlet, Editor: PamphletEditor,
-    check: (v: ReturnType<typeof parsePamphlet>) => [
-      ...need(!!v.pageTitle.trim() && !!v.titleTop.trim() && !!v.examTitle.trim(), "Fill in the tab title, the big title and the preparation title."),
-      ...need(v.dates.every(d => d.label.trim() && d.value.trim()), "Every date needs both parts."),
-      ...need(!v.portalUrl.trim() || /^https:\/\//.test(v.portalUrl.trim()), "The official portal link must start with https://."),
     ],
   },
 );

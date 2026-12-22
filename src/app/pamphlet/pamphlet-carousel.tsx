@@ -6,19 +6,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { IMAGE_PAMPHLETS, PROGRAMMES_VIDEO } from "@/lib/pamphlets";
 import { useContactInfo, whatsappHref } from "@/lib/site-content";
 
+/** What the programmes video covers (it predates some pamphlets, so this is not the pamphlet list). */
+const VIDEO_POINTS = ["Sainik School, RMS & RIMC entrance", "NDA & IMU-CET", "AMU & JMI entrance", "Study in Germany (Ausbildung)", "German A1–A2 with jobs in Germany"];
+
 /**
- * Every pamphlet on one screen: the Sainik School pamphlet (rendered by the page), the programmes video and
- * the course pamphlet images, side by side. Tabs, arrows, dots, swiping and the ← → keys move between
+ * Every pamphlet on one screen: the course pamphlet images and the programmes video, side by side. Tabs, arrows, dots, swiping and the ← → keys move between
  * them; the address keeps the open one (/pamphlet#learn-german) so links can point at a pamphlet.
  */
-export default function PamphletCarousel({ sainik }: { sainik: React.ReactNode }) {
+export default function PamphletCarousel() {
   const contact = useContactInfo();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const slides = [
-    { id: "sainik-school", name: "Sainik School" },
-    { id: "video", name: "▶ Watch video" },
     ...IMAGE_PAMPHLETS.map(p => ({ id: p.id, name: p.name })),
+    { id: "video", name: "▶ Watch video" },
   ];
   const count = slides.length;
 
@@ -66,26 +67,6 @@ export default function PamphletCarousel({ sainik }: { sainik: React.ReactNode }
     return () => window.removeEventListener("resize", onResize);
   }, [go, index]);
 
-  // On wide screens the Sainik pamphlet is scaled down to fit the slide's height, so nothing scrolls.
-  const sainikSlide = useRef<HTMLElement>(null);
-  const sainikBody = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    function fit() {
-      const slide = sainikSlide.current, body = sainikBody.current;
-      if (!slide || !body) return;
-      body.style.zoom = "1";
-      if (window.innerWidth <= 900) return;
-      const style = getComputedStyle(slide);
-      const room = slide.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const needed = body.scrollHeight;
-      if (needed > room) body.style.zoom = String(Math.max(0.55, room / needed));
-    }
-    fit();
-    window.addEventListener("resize", fit);
-    document.fonts?.ready.then(fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
-
   return (
     <div className="pc">
       <header className="pc-bar">
@@ -100,29 +81,11 @@ export default function PamphletCarousel({ sainik }: { sainik: React.ReactNode }
       </header>
 
       <div className="pc-track" ref={track} onScroll={onScroll}>
-        <section className="pc-slide pc-sainik" id="sainik-school" aria-label="Sainik School pamphlet" ref={sainikSlide}><div className="pc-sainik-body" ref={sainikBody}>{sainik}</div></section>
-
-        <section className="pc-slide" id="video" aria-label={PROGRAMMES_VIDEO.title}>
-          <div className="pc-split">
-            <div className="pc-media"><video src={PROGRAMMES_VIDEO.src} poster={PROGRAMMES_VIDEO.poster} controls preload="none" playsInline aria-label={PROGRAMMES_VIDEO.title} /></div>
-            <div className="pc-info">
-              <p className="pc-eyebrow">WATCH &amp; LISTEN · 3 MIN</p>
-              <h2>{PROGRAMMES_VIDEO.title}</h2>
-              <p>{PROGRAMMES_VIDEO.summary}</p>
-              <ul className="pc-points">
-                <li>Sainik School, RMS &amp; RIMC entrance</li>
-                {IMAGE_PAMPHLETS.map(p => <li key={p.id}>{p.title}</li>)}
-              </ul>
-              <div className="pc-actions"><a className="pc-button" href={PROGRAMMES_VIDEO.src} download={PROGRAMMES_VIDEO.file}>Download video ↓</a></div>
-            </div>
-          </div>
-        </section>
-
-        {IMAGE_PAMPHLETS.map(p => (
+        {IMAGE_PAMPHLETS.map((p, i) => (
           <section className="pc-slide" id={p.id} key={p.id} aria-label={`${p.title} pamphlet`}>
             <div className="pc-split">
               <a className="pc-media" href={p.src} target="_blank" rel="noopener noreferrer" title="Open full size">
-                <Image src={p.src} alt={p.alt} width={p.width} height={p.height} sizes="(max-width: 900px) 92vw, 50vw" />
+                <Image src={p.src} alt={p.alt} width={p.width} height={p.height} sizes="(max-width: 900px) 92vw, 50vw" priority={i === 0} />
               </a>
               <div className="pc-info">
                 <p className="pc-eyebrow">{p.badge.toUpperCase()}</p>
@@ -136,6 +99,21 @@ export default function PamphletCarousel({ sainik }: { sainik: React.ReactNode }
             </div>
           </section>
         ))}
+
+        <section className="pc-slide" id="video" aria-label={PROGRAMMES_VIDEO.title}>
+          <div className="pc-split">
+            <div className="pc-media"><video src={PROGRAMMES_VIDEO.src} poster={PROGRAMMES_VIDEO.poster} controls preload="none" playsInline aria-label={PROGRAMMES_VIDEO.title} /></div>
+            <div className="pc-info">
+              <p className="pc-eyebrow">WATCH &amp; LISTEN · 3 MIN</p>
+              <h2>{PROGRAMMES_VIDEO.title}</h2>
+              <p>{PROGRAMMES_VIDEO.summary}</p>
+              <ul className="pc-points">
+                {VIDEO_POINTS.map(point => <li key={point}>{point}</li>)}
+              </ul>
+              <div className="pc-actions"><a className="pc-button" href={PROGRAMMES_VIDEO.src} download={PROGRAMMES_VIDEO.file}>Download video ↓</a></div>
+            </div>
+          </div>
+        </section>
       </div>
 
       <footer className="pc-foot">

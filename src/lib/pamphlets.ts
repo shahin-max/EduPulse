@@ -3,8 +3,8 @@ import type { SiteIconName } from "@/lib/site-icons";
 
 /**
  * Course pamphlets kept as images in public/gallery, and the narrated programmes video. Used by the
- * /pamphlet carousel, the top banner, the Latest updates carousel and the home page "Watch video" button.
- * The Sainik School pamphlet is not here: it is the editable page at /pamphlet (Admin → Website → Pamphlet).
+ * /pamphlet carousel (in this order, so the first one opens the page), the top banner, the Latest updates
+ * carousel and the home page "Watch video" button. Take a pamphlet out once its dates have passed.
  */
 export type ImagePamphlet = {
   id: string;
@@ -26,6 +26,34 @@ export type ImagePamphlet = {
 };
 
 export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
+  {
+    id: "amu-entrance",
+    name: "AMU Entrance",
+    title: "AMU Entrance Exam Preparation",
+    summary: "New batch starting from 2nd January. Admissions open for AMU Class 6th, 9th and 11th entrance. Learn under the guidance of IITians and entrance exam experts: complete syllabus, smart preparation and exam-oriented practice.",
+    ticker: "AMU ENTRANCE – new batch from 2nd January, Class 6th, 9th & 11th entrance",
+    badge: "New batch",
+    icon: "GraduationCap",
+    src: "/gallery/amu.jpeg",
+    alt: "EduPulse pamphlet for AMU entrance exam preparation: new batch from 2nd January, admissions open for AMU Class 6th, 9th and 11th entrance",
+    file: "edupulse-amu-entrance.jpeg",
+    width: 1024,
+    height: 1536,
+  },
+  {
+    id: "rimc",
+    name: "RIMC",
+    title: "RIMC June Batch",
+    summary: "RIMC June batch starts by 1st January, with a scholarship test on 25th December. Expert faculty and personal guidance, complete syllabus coverage, regular mock tests and practice sheets. The pamphlet includes the application form.",
+    ticker: "RIMC JUNE BATCH – starts by 1st January, scholarship test on 25th December",
+    badge: "Admissions open",
+    icon: "Shield",
+    src: "/gallery/rimc.jpeg",
+    alt: "EduPulse pamphlet for the RIMC June batch starting by 1st January, scholarship test on 25th December, with an application form",
+    file: "edupulse-rimc-june-batch.jpeg",
+    width: 1024,
+    height: 1536,
+  },
   {
     id: "nda-imu-cet",
     name: "NDA & IMU-CET",
@@ -106,12 +134,8 @@ export const PAMPHLET_UPDATES: UpdateItem[] = IMAGE_PAMPHLETS.map(p => ({
   linkHref: `/pamphlet#${p.id}`,
 }));
 
-/**
- * Adds the pamphlet cards to the academy's updates, skipping any the academy already lists. An update that
- * points at the Sainik School pamphlet (/pamphlet) and has no icon of its own gets the school icon.
- */
+/** Adds the pamphlet cards to the academy's updates, skipping any the academy already lists. */
 export function withPamphletUpdates(items: UpdateItem[]): UpdateItem[] {
   const ids = new Set(items.map(i => i.id));
-  const own = items.map(i => !i.icon && i.linkHref === "/pamphlet" ? { ...i, icon: "School" as const } : i);
-  return [...own, ...PAMPHLET_UPDATES.filter(p => !ids.has(p.id))];
+  return [...items, ...PAMPHLET_UPDATES.filter(p => !ids.has(p.id))];
 }
