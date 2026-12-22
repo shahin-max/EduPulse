@@ -29,6 +29,8 @@ import {
 } from "./section-editors";
 import WebsiteContent from "./website-content";
 import { AboutEditor, GalleryPageEditor } from "./page-editors";
+import { checkPamphlets, PamphletsEditor } from "./pamphlets-editor";
+import { PAMPHLETS_KEY, parsePamphlets } from "@/lib/pamphlets";
 import { isLocalVideo, PAGE_KEYS, parseAbout, parseGalleryPage } from "@/lib/site-pages";
 import { toEmbed } from "@/lib/video-embed";
 
@@ -123,6 +125,10 @@ SECTIONS.push(
       ...need(v.items.every(i => i.kind === "video" || !!i.image), "Every photo needs an uploaded picture."),
       ...need(v.items.every(i => i.kind === "photo" || isLocalVideo(i.video.trim()) || !!toEmbed(i.video.trim())), "Every video needs a YouTube, Vimeo or Google Drive link."),
     ],
+  },
+  {
+    id: "pamphlets", group: "Other pages", name: "Pamphlets", description: "The course pamphlets: their slides on /pamphlet, banner lines, Latest updates cards and “Apply online”. Give each a “show until” date and it disappears by itself afterwards.", key: PAMPHLETS_KEY, parse: parsePamphlets, Editor: PamphletsEditor,
+    check: checkPamphlets,
   },
 );
 

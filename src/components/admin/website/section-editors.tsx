@@ -19,7 +19,8 @@ import type {
   HomeSectionId, ProgramsSection, ResultsHeader, UpdateItem, UpdatesSection,
 } from "@/lib/site-sections";
 import { HOME_SECTION_IDS } from "@/lib/site-sections";
-import { IconField, ImageField, LinkField, ListEditor, TextAreaField, TextField } from "./fields";
+import { DateField, IconField, ImageField, LinkField, ListEditor, TextAreaField, TextField, untilLabel } from "./fields";
+import { todayInIndia } from "@/lib/pamphlets";
 
 export type EditorProps<T> = { value: T; onChange: (value: T) => void };
 
@@ -212,7 +213,7 @@ export function UpdatesEditor({ value, onChange }: EditorProps<UpdatesSection>) 
       create={newUpdate}
       max={50}
       addLabel="Add an update"
-      itemLabel={u => u.title || "Update"}
+      itemLabel={u => `${u.title || "Update"}${untilLabel(u.showUntil, todayInIndia())}`}
       render={(u, update) => <>
         <TextField label="Title" required value={u.title} max={120} placeholder="e.g. Sainik School Admission 2027" onChange={title => update({ ...u, title })} />
         <div className={grid2}>
@@ -227,7 +228,7 @@ export function UpdatesEditor({ value, onChange }: EditorProps<UpdatesSection>) 
         {u.image && <TextField label="Describe the image (for screen readers)" value={u.imageAlt} max={200} onChange={imageAlt => update({ ...u, imageAlt })} />}
         <div className={grid2}>
           <TextField label="Link text" value={u.linkLabel} max={40} placeholder="Read more" onChange={linkLabel => update({ ...u, linkLabel })} />
-          <div />
+          <DateField label="Show until" value={u.showUntil ?? ""} onChange={showUntil => update({ ...u, showUntil })} hint="The last day it is listed. After that it disappears from the home page and /updates by itself." />
         </div>
         <LinkField label="Link" value={u.linkHref} allowPdf hint="A page, a full link, or attach a PDF (e.g. the pamphlet or a notice)." onChange={linkHref => update({ ...u, linkHref })} />
       </>}

@@ -6,6 +6,7 @@ import { programs as basePrograms, type Program } from "@/lib/site";
 import { siteIcon } from "@/lib/site-icons";
 import { getWhatsAppLink, programForPath } from "@/lib/whatsapp";
 import { DEFAULT_CONTACT_INFO, DEFAULT_PROGRAMS, type ContactInfo, type ProgramsSection } from "@/lib/site-sections";
+import { currentPamphlets, DEFAULT_PAMPHLETS, type Pamphlet } from "@/lib/pamphlets";
 
 /**
  * Editable website content (website_content in the LMS), loaded once in the root layout and
@@ -21,6 +22,8 @@ export type SiteContent = {
   contact?: ContactInfo;
   /** `site.programs`: the home "programs" section texts and per-program title, detail, icon or hiding. */
   programs?: ProgramsSection;
+  /** `site.pamphlets`: the course pamphlets (all of them; see usePamphlets for the ones showing today). */
+  pamphlets?: Pamphlet[];
 };
 
 const SiteContentContext = createContext<SiteContent>({});
@@ -30,6 +33,15 @@ export function SiteContentProvider({ value, children }: { value: SiteContent; c
 }
 
 export const useSiteContent = () => useContext(SiteContentContext);
+
+/**
+ * The pamphlets showing today: the published `site.pamphlets`, or the built-in ones. Checked again in the
+ * browser, so a page cached overnight still drops a pamphlet whose last day has passed.
+ */
+export function usePamphlets(): Pamphlet[] {
+  const { pamphlets } = useSiteContent();
+  return useMemo(() => currentPamphlets(pamphlets ?? DEFAULT_PAMPHLETS), [pamphlets]);
+}
 
 /** Contact details: the published `site.contact`, or the built-in ones. */
 export const useContactInfo = (): ContactInfo => useSiteContent().contact ?? DEFAULT_CONTACT_INFO;

@@ -5,6 +5,7 @@ import { Analytics } from "@/components/analytics";
 import { HOME_TITLE, INDEXABLE, jsonLd, organizationJsonLd, SITE_URL } from "@/lib/seo";
 import { SiteContentProvider, type SiteContent } from "@/lib/site-content";
 import { parseContactInfo, parsePrograms, readJson, SECTION_KEYS } from "@/lib/site-sections";
+import { PAMPHLETS_KEY, parsePamphlets } from "@/lib/pamphlets";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -48,6 +49,7 @@ async function loadSiteContent(): Promise<SiteContent> {
     scholarship: scholarship ? { title: scholarship.title?.trim() || undefined, body: scholarship.body?.trim() || undefined } : undefined,
     contact: parseContactInfo(readJson(entries, SECTION_KEYS.contactInfo)),
     programs: parsePrograms(readJson(entries, SECTION_KEYS.programs)),
+    pamphlets: parsePamphlets(readJson(entries, PAMPHLETS_KEY)).items,
   };
 }
 

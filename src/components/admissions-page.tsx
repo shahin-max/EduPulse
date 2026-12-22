@@ -9,8 +9,8 @@ import { BrandSelect } from "@/components/brand-select";
 import { BranchField, PHONE_PATTERN, usePublicBranches } from "@/components/enquiry-form";
 import { publicApi, type ApiBatch, type ApiCourse } from "@/lib/api";
 import { programs } from "@/lib/site";
-import { pamphletById, type ImagePamphlet } from "@/lib/pamphlets";
-import { useContactInfo, useWhatsAppLink, whatsappHref } from "@/lib/site-content";
+import type { Pamphlet } from "@/lib/pamphlets";
+import { useContactInfo, usePamphlets, useWhatsAppLink, whatsappHref } from "@/lib/site-content";
 import { trackEvent } from "@/components/analytics";
 
 const NOT_SURE = "Not sure yet - need guidance";
@@ -42,11 +42,13 @@ type FormProps = { courses: ApiCourse[]; batches: ApiBatch[] };
  */
 function AdmissionFormFromUrl(props: FormProps) {
   const params = useSearchParams();
-  const course = params.get("course"), program = params.get("program"), pamphlet = pamphletById(params.get("pamphlet"));
+  const pamphletId = params.get("pamphlet");
+  const pamphlet = usePamphlets().find(p => p.id === pamphletId);
+  const course = params.get("course"), program = params.get("program");
   return <AdmissionForm key={`${course}|${program}|${pamphlet?.id}`} {...props} course={course} program={program} pamphlet={pamphlet} />;
 }
 
-function AdmissionForm({ courses, batches, course: courseSlug, program: programSlug, pamphlet }: FormProps & { course?: string | null; program?: string | null; pamphlet?: ImagePamphlet }) {
+function AdmissionForm({ courses, batches, course: courseSlug, program: programSlug, pamphlet }: FormProps & { course?: string | null; program?: string | null; pamphlet?: Pamphlet }) {
   const contact = useContactInfo();
   // Course choices come from the LMS catalogue; if the API is unreachable, from the website programs.
   const catalogue = courses.length ? courses.map(c => c.title) : programs.map(p => p.title);
@@ -55,8 +57,11 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
     if (!program) return undefined;
     return courses.find(c => program.courseSlugs.includes(c.slug))?.title ?? (courses.length ? undefined : program.title);
   };
-  // A pamphlet whose course is not in the catalogue (e.g. RIMC) adds its own choice, so it is never "Not sure".
-  const pamphletCourse = pamphlet && (pamphlet.apply.courses.map(slug => courses.find(c => c.slug === slug)?.title).find(Boolean) ?? fromProgram(pamphlet.apply.program));
+  // A pamphlet's course from the catalogue (or, when the API is unreachable, the website program offering it).
+  // One without a course (e.g. RIMC) adds its own title as the choice, so it is never "Not sure".
+  const pamphletCourse = pamphlet?.applyCourse
+    ? courses.find(c => c.slug === pamphlet.applyCourse)?.title ?? (courses.length ? undefined : programs.find(p => p.courseSlugs.includes(pamphlet.applyCourse))?.title)
+    : undefined;
   const options = pamphlet && !pamphletCourse ? [pamphlet.title, ...catalogue] : catalogue;
   const preselected = pamphlet
     ? pamphletCourse ?? pamphlet.title
@@ -137,7 +142,7 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
     <div className="enquiry-field"><span id="course-label" className="enquiry-label">Course</span><BrandSelect name="course" aria-labelledby="course-label" options={[...options, NOT_SURE]} defaultValue={courseTitle} onValueChange={setCourseTitle} /></div>
     <BranchField branches={branches} />
     {courseBatches.length > 0 && <div className="enquiry-field"><span id="batch-label" className="enquiry-label">Preferred batch</span><BrandSelect key={course?.id} name="batch" aria-labelledby="batch-label" options={[ANY_BATCH, ...courseBatches.map(batchLabel)]} /></div>}
-    <label><span className="label-text">Anything we should know? <span>(optional)</span></span><textarea name="notes" rows={3} maxLength={1000} defaultValue={pamphlet?.apply.note} placeholder="Preferred timings, previous coaching, questions about fees..." /></label>
+    <label><span className="label-text">Anything we should know? <span>(optional)</span></span><textarea name="notes" rows={3} maxLength={1000} defaultValue={pamphlet?.applyNote} placeholder="Preferred timings, previous coaching, questions about fees..." /></label>
     {result?.kind === "failed" && <div className="enquiry-error" role="alert">
       <AlertCircle size={16} aria-hidden="true" />
       <span>{result.message} You can send the same details on WhatsApp instead: <a href={result.whatsapp} target="_blank" rel="noopener noreferrer">open WhatsApp</a>.</span>

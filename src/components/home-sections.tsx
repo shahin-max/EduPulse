@@ -4,7 +4,8 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, GraduationCap, Megaphone, Trophy, UserRound } from "lucide-react";
 import CardCarousel from "@/components/card-carousel";
 import { pickedTeachers, type ApiFaculty } from "@/lib/api";
-import { withPamphletUpdates } from "@/lib/pamphlets";
+import { stillShowing, withPamphletUpdates } from "@/lib/pamphlets";
+import { usePamphlets } from "@/lib/site-content";
 import { siteIcon } from "@/lib/site-icons";
 import type { HomeResults } from "@/lib/home-content";
 import { departmentId, faculty as departments } from "@/lib/team";
@@ -114,15 +115,20 @@ export function UpdateCard({ item, headingLevel = 3 }: { item: UpdateItem; headi
   </li>;
 }
 
-/** "Latest updates": the academy's newest updates, then the course pamphlets, in one sideways carousel. */
+/**
+ * "Latest updates": the academy's newest updates still showing, then the course pamphlets, in one sideways
+ * carousel. Rendered inside the (client) AcademySite.
+ */
 export function UpdatesSection({ updates }: { updates: UpdatesSection }) {
-  const own = updates.items.slice(0, updates.homeCount);
-  const shown = withPamphletUpdates(own);
+  const pamphlets = usePamphlets();
+  const current = updates.items.filter(u => stillShowing(u.showUntil));
+  const own = current.slice(0, updates.homeCount);
+  const shown = withPamphletUpdates(own, pamphlets);
   return <section id="updates" className="home-section page-container" aria-labelledby="updates-title">
     {updates.kicker && <p className="section-kicker">{updates.kicker}</p>}
     <h2 id="updates-title">{updates.title}{updates.titleAccent && <> <span>{updates.titleAccent}</span></>}</h2>
     {updates.intro && <p className="section-intro">{updates.intro}</p>}
     <CardCarousel label="Latest updates">{shown.map(item => <UpdateCard key={item.id} item={item} />)}</CardCarousel>
-    {updates.items.length > own.length && <p className="home-section-link"><Link className="text-link" href="/updates">See all updates <ArrowRight size={17} /></Link></p>}
+    {current.length > own.length && <p className="home-section-link"><Link className="text-link" href="/updates">See all updates <ArrowRight size={17} /></Link></p>}
   </section>;
 }

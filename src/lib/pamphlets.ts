@@ -1,40 +1,39 @@
-import type { UpdateItem } from "@/lib/site-sections";
+import { icon, image, isObj, list, text, type Obj, type UpdateItem } from "@/lib/site-sections";
 import type { SiteIconName } from "@/lib/site-icons";
 
 /**
- * Course pamphlets kept as images in public/gallery, and the narrated programmes video. Used by the
- * /pamphlet carousel (in this order, so the first one opens the page), the top banner, the Latest updates
- * carousel and the home page "Watch video" button. Take a pamphlet out once its dates have passed.
+ * Course pamphlets (images), edited in Admin → Website → Pamphlets and stored in the `site.pamphlets`
+ * block; the defaults below show until that block is published. Used by the /pamphlet carousel (in this
+ * order, so the first one opens the page), the top banner, the Latest updates cards and "Apply online".
+ * A pamphlet with a "show until" date disappears everywhere the day after it.
  */
-export type ImagePamphlet = {
+export type Pamphlet = {
+  /** Address of its slide (/pamphlet#id) and its "Apply online" link. */
   id: string;
-  /** Short name for tabs and the banner. */
+  /** Short name for tabs. */
   name: string;
   title: string;
   summary: string;
-  /** One line for the scrolling top banner. */
+  /** One line for the scrolling top banner ("NAME – details"); empty for none. */
   ticker: string;
   badge: string;
   /** Icon on its Latest updates card. */
   icon: SiteIconName;
-  src: string;
-  alt: string;
-  /** File name when downloaded. */
-  file: string;
-  width: number;
-  height: number;
-  /**
-   * For "Apply online" (/admissions?pamphlet=<id>): the LMS catalogue course slugs to pre-select, first
-   * found wins, else the website program's course, else the pamphlet's title as its own course choice;
-   * and the note the form starts with.
-   */
-  apply: { courses: string[]; program?: string; note: string };
+  /** The pamphlet image: a site file or an uploaded (Cloudinary) image. */
+  image: string;
+  imageAlt: string;
+  /** YYYY-MM-DD: the last day it is shown. Empty: always. */
+  showUntil: string;
+  /** LMS catalogue course (slug) that "Apply online" selects. Empty: the pamphlet's own title is the choice. */
+  applyCourse: string;
+  /** Text the application form's notes start with. */
+  applyNote: string;
 };
 
-export const pamphletById = (id: string | null) => IMAGE_PAMPHLETS.find(p => p.id === id);
-export const applyHref = (p: ImagePamphlet) => `/admissions?pamphlet=${p.id}#apply`;
+export const PAMPHLETS_KEY = "site.pamphlets";
+export type PamphletsSection = { items: Pamphlet[] };
 
-export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
+export const DEFAULT_PAMPHLETS: Pamphlet[] = [
   {
     id: "amu-entrance",
     name: "AMU Entrance",
@@ -43,12 +42,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "AMU ENTRANCE – new batch from 2nd January, Class 6th, 9th & 11th entrance",
     badge: "New batch",
     icon: "GraduationCap",
-    src: "/gallery/amu.jpeg",
-    alt: "EduPulse pamphlet for AMU entrance exam preparation: new batch from 2nd January, admissions open for AMU Class 6th, 9th and 11th entrance",
-    file: "edupulse-amu-entrance.jpeg",
-    width: 1024,
-    height: 1536,
-    apply: { courses: ["amu-entrance"], program: "amu-jmi-entrance", note: "AMU entrance, new batch from 2nd January. Entrance for Class: 6th / 9th / 11th (please say which)." },
+    image: "/gallery/amu.jpeg",
+    imageAlt: "EduPulse pamphlet for AMU entrance exam preparation: new batch from 2nd January, admissions open for AMU Class 6th, 9th and 11th entrance",
+    showUntil: "2027-01-02",
+    applyCourse: "amu-entrance",
+    applyNote: "AMU entrance, new batch from 2nd January. Entrance for Class: 6th / 9th / 11th (please say which).",
   },
   {
     id: "rimc",
@@ -58,12 +56,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "RIMC JUNE BATCH – starts by 1st January, scholarship test on 25th December",
     badge: "Admissions open",
     icon: "Shield",
-    src: "/gallery/rimc.jpeg",
-    alt: "EduPulse pamphlet for the RIMC June batch starting by 1st January, scholarship test on 25th December, with an application form",
-    file: "edupulse-rimc-june-batch.jpeg",
-    width: 1024,
-    height: 1536,
-    apply: { courses: ["rimc"], note: "RIMC June batch (starts by 1st January) and the scholarship test on 25th December. Student's date of birth: " },
+    image: "/gallery/rimc.jpeg",
+    imageAlt: "EduPulse pamphlet for the RIMC June batch starting by 1st January, scholarship test on 25th December, with an application form",
+    showUntil: "2027-01-01",
+    applyCourse: "",
+    applyNote: "RIMC June batch (starts by 1st January) and the scholarship test on 25th December. Student's date of birth: ",
   },
   {
     id: "nda-imu-cet",
@@ -73,12 +70,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "NDA & IMU-CET – defence & merchant navy entrance, SSB interview guidance",
     badge: "Admissions open",
     icon: "Shield",
-    src: "/gallery/d.jpeg",
-    alt: "EduPulse pamphlet for NDA and IMU-CET entrance exam preparation, with army and navy cadets",
-    file: "edupulse-nda-imu-cet.jpeg",
-    width: 1024,
-    height: 1536,
-    apply: { courses: ["nda-cds", "imu-cet"], program: "nda-cds", note: "NDA & IMU-CET entrance preparation. Interested in: NDA / IMU-CET (please say which)." },
+    image: "/gallery/d.jpeg",
+    imageAlt: "EduPulse pamphlet for NDA and IMU-CET entrance exam preparation, with army and navy cadets",
+    showUntil: "",
+    applyCourse: "nda-cds",
+    applyNote: "NDA & IMU-CET entrance preparation. Interested in: NDA / IMU-CET (please say which).",
   },
   {
     id: "study-in-germany",
@@ -88,12 +84,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "STUDY IN GERMANY – Ausbildung: learn while you work, earn while you train",
     badge: "Study abroad",
     icon: "Plane",
-    src: "/gallery/a.jpeg",
-    alt: "EduPulse pamphlet for the Ausbildung vocational training programme in Germany",
-    file: "edupulse-study-in-germany.jpeg",
-    width: 1199,
-    height: 1312,
-    apply: { courses: [], note: "Study in Germany: Ausbildung programme." },
+    image: "/gallery/a.jpeg",
+    imageAlt: "EduPulse pamphlet for the Ausbildung vocational training programme in Germany",
+    showUntil: "",
+    applyCourse: "",
+    applyNote: "Study in Germany: Ausbildung programme.",
   },
   {
     id: "amu-jmi-entrance",
@@ -103,12 +98,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "AMU & JMI ENTRANCE – expert faculty, full syllabus, regular mock tests",
     badge: "Enrol now",
     icon: "GraduationCap",
-    src: "/gallery/b.jpeg",
-    alt: "EduPulse pamphlet for AMU and JMI entrance exam preparation",
-    file: "edupulse-amu-jmi-entrance.jpeg",
-    width: 1199,
-    height: 1312,
-    apply: { courses: ["amu-entrance", "jmi-entrance"], program: "amu-jmi-entrance", note: "AMU & JMI entrance preparation." },
+    image: "/gallery/b.jpeg",
+    imageAlt: "EduPulse pamphlet for AMU and JMI entrance exam preparation",
+    showUntil: "",
+    applyCourse: "amu-entrance",
+    applyNote: "AMU & JMI entrance preparation.",
   },
   {
     id: "learn-german",
@@ -118,12 +112,11 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     ticker: "LEARN GERMAN A1 & A2 – nursing jobs in Germany, interview prep & visa assistance",
     badge: "Jobs abroad",
     icon: "Languages",
-    src: "/gallery/c.jpeg",
-    alt: "EduPulse pamphlet for German A1 and A2 classes and nursing jobs in Germany",
-    file: "edupulse-learn-german.jpeg",
-    width: 1024,
-    height: 1536,
-    apply: { courses: ["german-a1-a2", "german"], note: "German A1 & A2 classes and jobs in Germany." },
+    image: "/gallery/c.jpeg",
+    imageAlt: "EduPulse pamphlet for German A1 and A2 classes and nursing jobs in Germany",
+    showUntil: "",
+    applyCourse: "",
+    applyNote: "German A1 & A2 classes and jobs in Germany.",
   },
 ];
 
@@ -135,8 +128,75 @@ export const PROGRAMMES_VIDEO = {
   file: "EduPulse-Programmes.mp4",
 };
 
+// ---------------------------------------------------------------------------
+// Dates: "show until" is a calendar day in India
+// ---------------------------------------------------------------------------
+
+export const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** Today in India as YYYY-MM-DD. */
+export const todayInIndia = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+/** Shown on `today` unless its last day has passed. */
+export const stillShowing = (showUntil: string | undefined, today = todayInIndia()) => !showUntil || showUntil >= today;
+
+export const currentPamphlets = (items: Pamphlet[], today = todayInIndia()) => items.filter(p => stillShowing(p.showUntil, today));
+
+// ---------------------------------------------------------------------------
+// Reading the block
+// ---------------------------------------------------------------------------
+
+/** "RIMC June Batch!" → "rimc-june-batch". */
+export const toPamphletId = (title: string) =>
+  title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
+const SLUG = /^[a-z0-9-]{1,80}$/;
+
+/** Every field checked, as for the other sections; a pamphlet without a title or image is dropped. */
+export function parsePamphlets(o: Obj | null): PamphletsSection {
+  if (!o) return { items: DEFAULT_PAMPHLETS };
+  const seen = new Set<string>();
+  const items = list(o.items, 30).filter(isObj).map((p): Pamphlet => {
+    const title = text(p.title, 120, "");
+    return {
+      id: (typeof p.id === "string" && SLUG.test(p.id) ? p.id : "") || toPamphletId(title),
+      name: text(p.name, 40, "", true) || title.slice(0, 40),
+      title,
+      summary: text(p.summary, 600, "", true),
+      ticker: text(p.ticker, 140, "", true),
+      badge: text(p.badge, 40, "", true),
+      icon: icon(p.icon, "Megaphone"),
+      image: image(p.image, "", true),
+      imageAlt: text(p.imageAlt, 200, "", true),
+      showUntil: isDay(p.showUntil) ? p.showUntil : "",
+      applyCourse: typeof p.applyCourse === "string" && SLUG.test(p.applyCourse) ? p.applyCourse : "",
+      applyNote: text(p.applyNote, 300, "", true),
+    };
+  }).filter(p => {
+    if (!p.title || !p.image || !p.id || seen.has(p.id)) return false;
+    seen.add(p.id);
+    return true;
+  });
+  return { items };
+}
+
+// ---------------------------------------------------------------------------
+// Links
+// ---------------------------------------------------------------------------
+
+export const applyHref = (p: Pamphlet) => `/admissions?pamphlet=${p.id}#apply`;
+
+/** The download link: Cloudinary is asked to send the image as a file (a download attribute is ignored cross-site). */
+export const downloadHref = (src: string) => src.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, "$1fl_attachment/");
+
+export const downloadName = (p: Pamphlet) => `edupulse-${p.id}.${/\.(png|webp|gif)(\?|$)/i.exec(p.image)?.[1]?.toLowerCase() ?? "jpeg"}`;
+
+// ---------------------------------------------------------------------------
+// Latest updates
+// ---------------------------------------------------------------------------
+
 /** The pamphlets as Latest updates cards (shown after the academy's own updates). */
-export const PAMPHLET_UPDATES: UpdateItem[] = IMAGE_PAMPHLETS.map(p => ({
+export const pamphletUpdates = (pamphlets: Pamphlet[]): UpdateItem[] => pamphlets.map(p => ({
   id: `pamphlet-${p.id}`,
   title: p.title,
   date: "",
@@ -147,10 +207,15 @@ export const PAMPHLET_UPDATES: UpdateItem[] = IMAGE_PAMPHLETS.map(p => ({
   icon: p.icon,
   linkLabel: "View the pamphlet",
   linkHref: `/pamphlet#${p.id}`,
+  showUntil: p.showUntil,
 }));
 
-/** Adds the pamphlet cards to the academy's updates, skipping any the academy already lists. */
-export function withPamphletUpdates(items: UpdateItem[]): UpdateItem[] {
-  const ids = new Set(items.map(i => i.id));
-  return [...items, ...PAMPHLET_UPDATES.filter(p => !ids.has(p.id))];
+/**
+ * The academy's updates still showing, then the pamphlet cards (skipping any the academy already lists).
+ * `pamphlets` should already be the current ones.
+ */
+export function withPamphletUpdates(items: UpdateItem[], pamphlets: Pamphlet[], today = todayInIndia()): UpdateItem[] {
+  const own = items.filter(i => stillShowing(i.showUntil, today));
+  const ids = new Set(own.map(i => i.id));
+  return [...own, ...pamphletUpdates(pamphlets).filter(p => !ids.has(p.id))];
 }

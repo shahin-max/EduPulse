@@ -53,6 +53,8 @@ export type UpdateItem = {
   linkHref: string;
   /** Icon shown when there is no picture (default: a megaphone). */
   icon?: SiteIconName;
+  /** YYYY-MM-DD, optional: the last day it is listed (its own page stays reachable by link). */
+  showUntil?: string;
 };
 export type UpdatesSection = { kicker: string; title: string; titleAccent: string; intro: string; homeCount: number; items: UpdateItem[] };
 
@@ -396,6 +398,7 @@ export function parseUpdates(o: Obj | null): UpdatesSection {
     id: text(u.id, 40, `update-${i + 1}`).replace(/[^a-z0-9-]/gi, "") || `update-${i + 1}`,
     title: text(u.title, 120, ""),
     date: isDate(u.date) ? u.date : "",
+    showUntil: isDate(u.showUntil) ? u.showUntil : "",
     summary: text(u.summary, 1000, "", true),
     badge: text(u.badge, 40, "", true),
     image: image(u.image, "", true),

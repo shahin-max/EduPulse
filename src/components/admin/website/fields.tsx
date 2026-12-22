@@ -42,6 +42,27 @@ export function TextAreaField({ label, value, onChange, hint, max, rows = 3, req
   </div>;
 }
 
+/** A YYYY-MM-DD date ("" when empty), with a clear button. */
+export function DateField({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
+  const id = useId();
+  return <div className="grid gap-1.5">
+    <Label htmlFor={id}>{label} <span className="font-normal text-muted-foreground">(optional)</span></Label>
+    <div className="flex gap-2">
+      <Input id={id} type="date" className="min-w-0 flex-1" value={value} onChange={e => onChange(e.target.value)} />
+      {value && <Button type="button" variant="ghost" size="icon" onClick={() => onChange("")} aria-label={`Clear ${label.toLowerCase()}`}><X /></Button>}
+    </div>
+    {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+  </div>;
+}
+
+/** "Ended" or "Until 25 Dec 2026" for a show-until date, for list labels. */
+export function untilLabel(showUntil: string | undefined, today: string): string {
+  if (!showUntil) return "";
+  if (showUntil < today) return " · ended";
+  const [y, m, d] = showUntil.split("-").map(Number);
+  return ` · until ${new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`;
+}
+
 /** Pages a link can point to, so the admin rarely has to type one. */
 const PAGE_LINKS: { label: string; href: string }[] = [
   { label: "Home page", href: "/" },

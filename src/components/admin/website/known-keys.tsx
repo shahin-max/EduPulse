@@ -22,7 +22,7 @@ export const KNOWN_KEYS: KnownKey[] = [
     name: "Admissions ticker",
     where: "The scrolling “Admissions open” bar at the top of every page.",
     title: "Optional. Replaces the badge text “AD · ADMISSIONS OPEN”. Leave empty to keep it.",
-    body: "One announcement per line; empty lines are ignored. Avoid repeating the same line.",
+    body: "One announcement per line; empty lines are ignored. Avoid repeating the same line. To hide a line after a date, end it with “| until 2026-12-31” (its last day). Each pamphlet's banner line is added automatically (Admin → Website → Pamphlets).",
     // The website's built-in text, so creating the block changes nothing until it is edited.
     starter: {
       title: null,

@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { applyHref, IMAGE_PAMPHLETS, PROGRAMMES_VIDEO } from "@/lib/pamphlets";
-import { useContactInfo, whatsappHref } from "@/lib/site-content";
+import { applyHref, downloadHref, downloadName, PROGRAMMES_VIDEO } from "@/lib/pamphlets";
+import { useContactInfo, usePamphlets, whatsappHref } from "@/lib/site-content";
 
 /** What the programmes video covers (it predates some pamphlets, so this is not the pamphlet list). */
 const VIDEO_POINTS = ["Sainik School, RMS & RIMC entrance", "NDA & IMU-CET", "AMU & JMI entrance", "Study in Germany (Ausbildung)", "German A1–A2 with jobs in Germany"];
@@ -15,10 +15,11 @@ const VIDEO_POINTS = ["Sainik School, RMS & RIMC entrance", "NDA & IMU-CET", "AM
  */
 export default function PamphletCarousel() {
   const contact = useContactInfo();
+  const pamphlets = usePamphlets();
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const slides = [
-    ...IMAGE_PAMPHLETS.map(p => ({ id: p.id, name: p.name })),
+    ...pamphlets.map(p => ({ id: p.id, name: p.name })),
     { id: "video", name: "▶ Watch video" },
   ];
   const count = slides.length;
@@ -81,19 +82,20 @@ export default function PamphletCarousel() {
       </header>
 
       <div className="pc-track" ref={track} onScroll={onScroll}>
-        {IMAGE_PAMPHLETS.map((p, i) => (
+        {pamphlets.map((p, i) => (
           <section className="pc-slide" id={p.id} key={p.id} aria-label={`${p.title} pamphlet`}>
             <div className="pc-split">
-              <a className="pc-media" href={p.src} target="_blank" rel="noopener noreferrer" title="Open full size">
-                <Image src={p.src} alt={p.alt} width={p.width} height={p.height} sizes="(max-width: 900px) 92vw, 50vw" priority={i === 0} />
+              <a className="pc-media" href={p.image} target="_blank" rel="noopener noreferrer" title="Open full size">
+                {/* Shown at its own proportions (see .pc-media img); the size here only reserves room. */}
+                <Image src={p.image} alt={p.imageAlt || `${p.title} pamphlet`} width={1024} height={1536} sizes="(max-width: 900px) 92vw, 50vw" priority={i === 0} />
               </a>
               <div className="pc-info">
-                <p className="pc-eyebrow">{p.badge.toUpperCase()}</p>
+                {p.badge && <p className="pc-eyebrow">{p.badge.toUpperCase()}</p>}
                 <h2>{p.title}</h2>
-                <p>{p.summary}</p>
+                {p.summary && <p>{p.summary}</p>}
                 <div className="pc-actions">
                   <Link className="pc-button" href={applyHref(p)}>Apply online →</Link>
-                  <a className="pc-button pc-button-ghost" href={p.src} download={p.file}>Download pamphlet ↓</a>
+                  <a className="pc-button pc-button-ghost" href={downloadHref(p.image)} download={downloadName(p)}>Download pamphlet ↓</a>
                   <a className="pc-button pc-button-ghost" href={whatsappHref(contact, `Hello EduPulse, I would like details about ${p.title}.`)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a>
                 </div>
               </div>
