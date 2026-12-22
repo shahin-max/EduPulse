@@ -1,4 +1,4 @@
-import { Award, BookOpen, GraduationCap, Medal, Microscope, Plane, Shield, Ship, Stethoscope, Swords, type LucideIcon } from "lucide-react";
+import { Award, BookOpen, Flag, GraduationCap, Languages, Medal, Microscope, Plane, Shield, Ship, Stethoscope, Swords, type LucideIcon } from "lucide-react";
 
 export const contact = {
   // Same numbers as on the printed pamphlets. The first one is also used for WhatsApp.
@@ -51,6 +51,7 @@ export const courseHref = (slug: string) => `/courses/${slug}`;
 export const programs: Program[] = [
   { slug: "aissee-class-6", courseSlugs: ["aissee-class-6"], title: "AISSEE Class 6", detail: "Sainik School & RMS Entry", icon: Shield, summary: "Complete preparation for the All India Sainik Schools Entrance Exam for Class VI, and the RMS entrance test, with OMR-style timed practice." },
   { slug: "aissee-class-9", courseSlugs: ["aissee-class-9"], title: "AISSEE Class 9", detail: "Sainik School Entry", icon: Medal, summary: "Focused preparation for the All India Sainik Schools Entrance Exam for Class IX, covering all five sections with regular mock tests." },
+  { slug: "rimc", courseSlugs: ["rimc"], title: "RIMC Entrance", detail: "Rashtriya Indian Military College", icon: Flag, summary: "Preparation for the RIMC Dehradun entrance for Class VIII: Mathematics, English and General Knowledge for the written exam, then viva practice." },
   { slug: "amu-jmi-entrance", courseSlugs: ["amu-entrance"], title: "AMU & JMI Entrance", detail: "University Entrance Exams", icon: GraduationCap, summary: "Targeted coaching for Aligarh Muslim University and Jamia Millia Islamia entrance tests, including previous-year paper practice." },
   { slug: "cuet-clat-gate", courseSlugs: ["cuet"], title: "CUET / CLAT & GATE", detail: "Central Universities & Law", icon: Award, summary: "Guided preparation for CUET, CLAT and GATE, covering aptitude, reasoning, language and subject sections." },
   { slug: "nda-cds", courseSlugs: ["nda-cds"], title: "NDA / CDS", detail: "Defence Services Entrance", icon: Swords, summary: "Preparation for the UPSC NDA and CDS written exams, with mock papers and guidance for the SSB interview." },
@@ -58,6 +59,7 @@ export const programs: Program[] = [
   { slug: "neet", courseSlugs: ["neet"], title: "Medical Entrance (NEET)", detail: "Medical Entrance Exam", icon: Stethoscope, summary: "Physics, Chemistry and Biology preparation aligned with the NEET syllabus, with chapter tests and full-length practice papers." },
   { slug: "imu-cet", courseSlugs: ["imu-cet"], title: "IMU-CET", detail: "Merchant Navy & Maritime", icon: Ship, summary: "Preparation for the Indian Maritime University entrance test: Physics, Chemistry, Mathematics, English and aptitude, with online mock tests." },
   { slug: "foundation-classes", courseSlugs: ["school-tuition"], title: "School Tuition (Classes 6 - 10)", detail: "CBSE, ICSE & State Boards", icon: BookOpen, summary: "Concept-first classes for Grades 6 to 10 that build strong fundamentals in Mathematics, Science and English, with regular practice and progress reviews." },
+  { slug: "german-study-in-germany", courseSlugs: ["german-language", "study-in-germany"], title: "German & Study in Germany", detail: "German A1–A2 & Ausbildung", icon: Languages, summary: "German classes from A1 to A2, interview preparation and guidance for Ausbildung, nursing jobs and study programmes in Germany, through to the visa." },
   { slug: "spoken-english-abroad", courseSlugs: [], title: "Spoken English & Abroad", detail: "Global Study & IELTS Prep", icon: Plane, summary: "Build fluent, confident spoken English and prepare for IELTS and study-abroad applications with practical speaking sessions." },
 ];
 

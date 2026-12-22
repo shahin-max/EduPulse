@@ -58,7 +58,7 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
     return courses.find(c => program.courseSlugs.includes(c.slug))?.title ?? (courses.length ? undefined : program.title);
   };
   // A pamphlet's course from the catalogue (or, when the API is unreachable, the website program offering it).
-  // One without a course (e.g. RIMC) adds its own title as the choice, so it is never "Not sure".
+  // One without a catalogue course adds its own title as the choice, so it is never "Not sure".
   const pamphletCourse = pamphlet?.applyCourse
     ? courses.find(c => c.slug === pamphlet.applyCourse)?.title ?? (courses.length ? undefined : programs.find(p => p.courseSlugs.includes(pamphlet.applyCourse))?.title)
     : undefined;

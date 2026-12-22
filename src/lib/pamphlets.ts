@@ -59,7 +59,7 @@ export const DEFAULT_PAMPHLETS: Pamphlet[] = [
     image: "/gallery/rimc.jpeg",
     imageAlt: "EduPulse pamphlet for the RIMC June batch starting by 1st January, scholarship test on 25th December, with an application form",
     showUntil: "2027-01-01",
-    applyCourse: "",
+    applyCourse: "rimc",
     applyNote: "RIMC June batch (starts by 1st January) and the scholarship test on 25th December. Student's date of birth: ",
   },
   {
@@ -87,7 +87,7 @@ export const DEFAULT_PAMPHLETS: Pamphlet[] = [
     image: "/gallery/a.jpeg",
     imageAlt: "EduPulse pamphlet for the Ausbildung vocational training programme in Germany",
     showUntil: "",
-    applyCourse: "",
+    applyCourse: "study-in-germany",
     applyNote: "Study in Germany: Ausbildung programme.",
   },
   {
@@ -115,7 +115,7 @@ export const DEFAULT_PAMPHLETS: Pamphlet[] = [
     image: "/gallery/c.jpeg",
     imageAlt: "EduPulse pamphlet for German A1 and A2 classes and nursing jobs in Germany",
     showUntil: "",
-    applyCourse: "",
+    applyCourse: "german-language",
     applyNote: "German A1 & A2 classes and jobs in Germany.",
   },
 ];
