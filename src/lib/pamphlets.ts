@@ -23,7 +23,16 @@ export type ImagePamphlet = {
   file: string;
   width: number;
   height: number;
+  /**
+   * For "Apply online" (/admissions?pamphlet=<id>): the LMS catalogue course slugs to pre-select, first
+   * found wins, else the website program's course, else the pamphlet's title as its own course choice;
+   * and the note the form starts with.
+   */
+  apply: { courses: string[]; program?: string; note: string };
 };
+
+export const pamphletById = (id: string | null) => IMAGE_PAMPHLETS.find(p => p.id === id);
+export const applyHref = (p: ImagePamphlet) => `/admissions?pamphlet=${p.id}#apply`;
 
 export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
   {
@@ -39,6 +48,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-amu-entrance.jpeg",
     width: 1024,
     height: 1536,
+    apply: { courses: ["amu-entrance"], program: "amu-jmi-entrance", note: "AMU entrance, new batch from 2nd January. Entrance for Class: 6th / 9th / 11th (please say which)." },
   },
   {
     id: "rimc",
@@ -53,6 +63,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-rimc-june-batch.jpeg",
     width: 1024,
     height: 1536,
+    apply: { courses: ["rimc"], note: "RIMC June batch (starts by 1st January) and the scholarship test on 25th December. Student's date of birth: " },
   },
   {
     id: "nda-imu-cet",
@@ -67,6 +78,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-nda-imu-cet.jpeg",
     width: 1024,
     height: 1536,
+    apply: { courses: ["nda-cds", "imu-cet"], program: "nda-cds", note: "NDA & IMU-CET entrance preparation. Interested in: NDA / IMU-CET (please say which)." },
   },
   {
     id: "study-in-germany",
@@ -81,6 +93,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-study-in-germany.jpeg",
     width: 1199,
     height: 1312,
+    apply: { courses: [], note: "Study in Germany: Ausbildung programme." },
   },
   {
     id: "amu-jmi-entrance",
@@ -95,6 +108,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-amu-jmi-entrance.jpeg",
     width: 1199,
     height: 1312,
+    apply: { courses: ["amu-entrance", "jmi-entrance"], program: "amu-jmi-entrance", note: "AMU & JMI entrance preparation." },
   },
   {
     id: "learn-german",
@@ -109,6 +123,7 @@ export const IMAGE_PAMPHLETS: ImagePamphlet[] = [
     file: "edupulse-learn-german.jpeg",
     width: 1024,
     height: 1536,
+    apply: { courses: ["german-a1-a2", "german"], note: "German A1 & A2 classes and jobs in Germany." },
   },
 ];
 

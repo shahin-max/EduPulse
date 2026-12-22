@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IMAGE_PAMPHLETS, PROGRAMMES_VIDEO } from "@/lib/pamphlets";
+import { applyHref, IMAGE_PAMPHLETS, PROGRAMMES_VIDEO } from "@/lib/pamphlets";
 import { useContactInfo, whatsappHref } from "@/lib/site-content";
 
 /** What the programmes video covers (it predates some pamphlets, so this is not the pamphlet list). */
@@ -92,7 +92,8 @@ export default function PamphletCarousel() {
                 <h2>{p.title}</h2>
                 <p>{p.summary}</p>
                 <div className="pc-actions">
-                  <a className="pc-button" href={p.src} download={p.file}>Download pamphlet ↓</a>
+                  <Link className="pc-button" href={applyHref(p)}>Apply online →</Link>
+                  <a className="pc-button pc-button-ghost" href={p.src} download={p.file}>Download pamphlet ↓</a>
                   <a className="pc-button pc-button-ghost" href={whatsappHref(contact, `Hello EduPulse, I would like details about ${p.title}.`)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp ↗</a>
                 </div>
               </div>

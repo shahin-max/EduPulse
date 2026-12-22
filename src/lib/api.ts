@@ -216,9 +216,20 @@ async function cachedGet<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
+/**
+ * Whether new students can still join a batch from its start: one that has already started (by the date in
+ * India) is not advertised as open on the website, though it stays active in the LMS for its students.
+ */
+export function notYetStarted(batch: Pick<ApiBatch, "start_date">, now = new Date()): boolean {
+  if (!batch.start_date) return true;
+  const today = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD
+  return batch.start_date.slice(0, 10) >= today;
+}
+
 export const publicData = {
   courses: () => cachedGet<ApiCourse[]>("/courses", []),
-  openBatches: () => cachedGet<Paginated<ApiBatch> | null>("/batches?limit=100", null).then(r => r?.data ?? []),
+  /** Batches open for admission: active and not yet started (see notYetStarted). */
+  openBatches: () => cachedGet<Paginated<ApiBatch> | null>("/batches?limit=100", null).then(r => (r?.data ?? []).filter(b => notYetStarted(b))),
   /** Active faculty. The website shows only the ones picked in Admin → Website (see pickedTeachers). */
   faculty: () => cachedGet<ApiFaculty[]>("/faculty", []),
   content: (prefix: string) => cachedGet<ApiContent[]>(`/website-content?prefix=${encodeURIComponent(prefix)}`, []),

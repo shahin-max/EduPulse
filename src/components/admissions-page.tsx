@@ -9,6 +9,7 @@ import { BrandSelect } from "@/components/brand-select";
 import { BranchField, PHONE_PATTERN, usePublicBranches } from "@/components/enquiry-form";
 import { publicApi, type ApiBatch, type ApiCourse } from "@/lib/api";
 import { programs } from "@/lib/site";
+import { pamphletById, type ImagePamphlet } from "@/lib/pamphlets";
 import { useContactInfo, useWhatsAppLink, whatsappHref } from "@/lib/site-content";
 import { trackEvent } from "@/components/analytics";
 
@@ -35,23 +36,31 @@ type Result = { kind: "saved"; id: number } | { kind: "failed"; message: string;
 
 type FormProps = { courses: ApiCourse[]; batches: ApiBatch[] };
 
-/** Pre-selects the course from ?course=<catalogue slug> or ?program=<website program slug>. */
+/**
+ * Pre-selects the course from ?course=<catalogue slug> or ?program=<website program slug>. From a pamphlet's
+ * "Apply online" (?pamphlet=<id>) it also starts the notes with the pamphlet's line and records the pamphlet.
+ */
 function AdmissionFormFromUrl(props: FormProps) {
   const params = useSearchParams();
-  const course = params.get("course"), program = params.get("program");
-  return <AdmissionForm key={`${course}|${program}`} {...props} course={course} program={program} />;
+  const course = params.get("course"), program = params.get("program"), pamphlet = pamphletById(params.get("pamphlet"));
+  return <AdmissionForm key={`${course}|${program}|${pamphlet?.id}`} {...props} course={course} program={program} pamphlet={pamphlet} />;
 }
 
-function AdmissionForm({ courses, batches, course: courseSlug, program: programSlug }: FormProps & { course?: string | null; program?: string | null }) {
+function AdmissionForm({ courses, batches, course: courseSlug, program: programSlug, pamphlet }: FormProps & { course?: string | null; program?: string | null; pamphlet?: ImagePamphlet }) {
   const contact = useContactInfo();
   // Course choices come from the LMS catalogue; if the API is unreachable, from the website programs.
-  const options = courses.length ? courses.map(c => c.title) : programs.map(p => p.title);
-  const preselected = courses.find(c => c.slug === courseSlug)?.title
-    ?? (() => {
-      const program = programs.find(p => p.slug === programSlug);
-      if (!program) return undefined;
-      return courses.find(c => program.courseSlugs.includes(c.slug))?.title ?? (courses.length ? undefined : program.title);
-    })();
+  const catalogue = courses.length ? courses.map(c => c.title) : programs.map(p => p.title);
+  const fromProgram = (slug: string | null | undefined) => {
+    const program = programs.find(p => p.slug === slug);
+    if (!program) return undefined;
+    return courses.find(c => program.courseSlugs.includes(c.slug))?.title ?? (courses.length ? undefined : program.title);
+  };
+  // A pamphlet whose course is not in the catalogue (e.g. RIMC) adds its own choice, so it is never "Not sure".
+  const pamphletCourse = pamphlet && (pamphlet.apply.courses.map(slug => courses.find(c => c.slug === slug)?.title).find(Boolean) ?? fromProgram(pamphlet.apply.program));
+  const options = pamphlet && !pamphletCourse ? [pamphlet.title, ...catalogue] : catalogue;
+  const preselected = pamphlet
+    ? pamphletCourse ?? pamphlet.title
+    : courses.find(c => c.slug === courseSlug)?.title ?? fromProgram(programSlug);
   const [courseTitle, setCourseTitle] = useState(preselected ?? options[0] ?? NOT_SURE);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -68,6 +77,7 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
     const branchId = branches.branchIdFor(get("branch"));
     const message = [
       "Admission application (website)",
+      pamphlet && `From the pamphlet: ${pamphlet.title}`,
       `Course: ${get("course")}`,
       branchId && `Preferred branch: ${get("branch")}`,
       batch && batch !== ANY_BATCH && `Preferred batch: ${batch}`,
@@ -88,7 +98,7 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
         source: "WEBSITE_ADMISSION",
         branchId,
       });
-      trackEvent("generate_lead", { form: "admission", program: course?.title });
+      trackEvent("generate_lead", { form: "admission", program: course?.title, pamphlet: pamphlet?.id });
       setResult({ kind: "saved", id: enquiry.id });
     } catch (e) {
       setResult({
@@ -127,7 +137,7 @@ function AdmissionForm({ courses, batches, course: courseSlug, program: programS
     <div className="enquiry-field"><span id="course-label" className="enquiry-label">Course</span><BrandSelect name="course" aria-labelledby="course-label" options={[...options, NOT_SURE]} defaultValue={courseTitle} onValueChange={setCourseTitle} /></div>
     <BranchField branches={branches} />
     {courseBatches.length > 0 && <div className="enquiry-field"><span id="batch-label" className="enquiry-label">Preferred batch</span><BrandSelect key={course?.id} name="batch" aria-labelledby="batch-label" options={[ANY_BATCH, ...courseBatches.map(batchLabel)]} /></div>}
-    <label><span className="label-text">Anything we should know? <span>(optional)</span></span><textarea name="notes" rows={3} maxLength={1000} placeholder="Preferred timings, previous coaching, questions about fees..." /></label>
+    <label><span className="label-text">Anything we should know? <span>(optional)</span></span><textarea name="notes" rows={3} maxLength={1000} defaultValue={pamphlet?.apply.note} placeholder="Preferred timings, previous coaching, questions about fees..." /></label>
     {result?.kind === "failed" && <div className="enquiry-error" role="alert">
       <AlertCircle size={16} aria-hidden="true" />
       <span>{result.message} You can send the same details on WhatsApp instead: <a href={result.whatsapp} target="_blank" rel="noopener noreferrer">open WhatsApp</a>.</span>
