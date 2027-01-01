@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Check, GraduationCap, Loader2, Mail, MessageSquareText } from "lucide-react";
+import { Award, Check, GraduationCap, Loader2, Mail, MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
@@ -16,8 +16,9 @@ import type { BranchRef } from "@/lib/api";
 import { ENQUIRY_STATUSES, enquiriesApi, type Enquiry, type EnquiryNote, type EnquiryStatus, type UpdateEnquiryInput } from "@/lib/admin-ops-api";
 import { errorText, formatDate, titleCase } from "../ui";
 import { useAdminData } from "../use-admin-data";
-import { useIsAdmin } from "@/components/staff/use-staff";
+import { useIsAdmin, useIsHeadOffice } from "@/components/staff/use-staff";
 import { ConvertDialog } from "./convert-dialog";
+import { ScholarshipRegisterDialog } from "./scholarship-register-dialog";
 import { ContactButtons, SourcePill, STATUS_HELP, StatusPill } from "./enquiry-bits";
 
 const UNASSIGNED = "none";
@@ -43,6 +44,10 @@ function EnquiryDetail({ enquiry, staff, onChanged, branches }: { enquiry: Enqui
   const admin = useIsAdmin();
   const [saving, setSaving] = useState<string | null>(null);
   const [converting, setConverting] = useState(false);
+  // Scholarship Tests are run by head office only.
+  const scholarship = useIsHeadOffice() && enquiry.source === "SCHOLARSHIP_TEST";
+  const [registering, setRegistering] = useState(false);
+  const [notesVersion, setNotesVersion] = useState(0);
 
   async function save(input: UpdateEnquiryInput, what: string, done: string) {
     setSaving(what);
@@ -146,20 +151,27 @@ function EnquiryDetail({ enquiry, staff, onChanged, branches }: { enquiry: Enqui
 
       <Separator />
 
-      <CallNotes enquiry={enquiry} onChanged={onChanged} />
+      <CallNotes key={notesVersion} enquiry={enquiry} onChanged={onChanged} />
 
       <Separator />
+
+      {scholarship && <section className="grid gap-2">
+        <p className="text-sm text-muted-foreground">Wants to take the Scholarship Test? Register them here; their account is created if they don&apos;t have one.</p>
+        <Button onClick={() => setRegistering(true)}><Award /> Register for scholarship test</Button>
+      </section>}
 
       {admin ? <section className="grid gap-2">
         {enquiry.status === "CONVERTED"
           ? <p className="text-sm text-muted-foreground">This enquiry is converted. Find the student under <Link href="/admin/users?role=STUDENT" className="text-primary hover:underline">Users</Link>, or create another account below.</p>
           : <p className="text-sm text-muted-foreground">Ready to enrol? Create their student account; the enquiry is marked converted.</p>}
-        <Button variant={enquiry.status === "CONVERTED" ? "outline" : "default"} onClick={() => setConverting(true)}><GraduationCap /> Convert to student</Button>
+        <Button variant={enquiry.status === "CONVERTED" || scholarship ? "outline" : "default"} onClick={() => setConverting(true)}><GraduationCap /> Convert to student</Button>
       </section>
         : <p className="text-sm text-muted-foreground">Ready to join? Tell the academy office so they can create the student account and enrol them, then mark this enquiry converted.</p>}
     </div>
 
     {admin && <ConvertDialog enquiry={enquiry} open={converting} onOpenChange={setConverting} onConverted={onChanged} />}
+    {scholarship && <ScholarshipRegisterDialog enquiry={enquiry} open={registering} onOpenChange={setRegistering}
+      onRegistered={updated => { onChanged(updated); setNotesVersion(v => v + 1); }} />}
   </>;
 }
 

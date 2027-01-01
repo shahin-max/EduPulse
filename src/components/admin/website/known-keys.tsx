@@ -38,7 +38,7 @@ export const KNOWN_KEYS: KnownKey[] = [
     body: "Optional. The details: date, syllabus, who can apply and what students can win. Leave empty to keep the built-in text.",
     starter: {
       title: null,
-      body: "Students can win a scholarship on their EduPulse course fees through our Scholarship Test. Register below and our team will call you with the test date, syllabus and how scholarships are awarded.",
+      body: "Students can win a scholarship on their EduPulse course fees through our Scholarship Test. Leave your details below and our team will call you when registration opens, with the test date, syllabus and how scholarships are awarded.",
     },
   },
   {

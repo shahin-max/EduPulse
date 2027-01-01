@@ -18,7 +18,7 @@ import { trackEvent } from "@/components/analytics";
 const PASSWORD_PATTERN = "(?=.*[A-Za-z])(?=.*\\d).{8,72}";
 const PASSWORD_HINT = "At least 8 characters, with a letter and a number.";
 
-const DEFAULT_BODY = "Students can win a scholarship on their EduPulse course fees through our Scholarship Test. Register below and our team will call you with the test date, syllabus and how scholarships are awarded.";
+const DEFAULT_BODY = "Students can win a scholarship on their EduPulse course fees through our Scholarship Test. Leave your details below and our team will call you when registration opens, with the test date, syllabus and how scholarships are awarded.";
 
 /**
  * Content of the header "Scholarship Test" dialog. When a test is taking registrations
@@ -168,7 +168,7 @@ export default function ScholarshipForm() {
     const data = new FormData(event.currentTarget);
     const get = (key: string) => String(data.get(key) ?? "").trim();
     const whatsapp = whatsappHref(contact, [
-      "Hello EduPulse Academy, I would like to register for the Scholarship Test.",
+      "Hello EduPulse Academy, I am interested in the Scholarship Test. Please tell me when registration opens.",
       `Name: ${get("name")}`,
       `Phone: ${get("phone")}`,
       `Class: ${get("grade")}`,
@@ -179,13 +179,13 @@ export default function ScholarshipForm() {
         studentName: get("name"),
         mobile: get("phone").replace(/[\s-]/g, ""),
         email: get("email") || undefined,
-        message: `Scholarship Test registration\nClass: ${get("grade")}`,
+        message: `Interested in the Scholarship Test (not registered yet)\nClass: ${get("grade")}`,
         source: "SCHOLARSHIP_TEST",
       });
       trackEvent("generate_lead", { form: "scholarship_test" });
       setSent({ kind: "saved", id: enquiry.id, whatsapp });
     } catch (e) {
-      setSent({ kind: "failed", message: e instanceof Error ? e.message : "Could not send the registration.", whatsapp });
+      setSent({ kind: "failed", message: e instanceof Error ? e.message : "Could not send your details.", whatsapp });
     } finally {
       setBusy(false);
     }
@@ -193,8 +193,8 @@ export default function ScholarshipForm() {
 
   if (sent?.kind === "saved") return <div className="enquiry-form enquiry-done" role="status">
     <CheckCircle2 size={34} className="enquiry-done-icon" aria-hidden="true" />
-    <h3>You are registered.</h3>
-    <p>Our team will call you with the test date, syllabus and details. Your reference number is <strong>#{sent.id}</strong>.</p>
+    <h3>We have your details.</h3>
+    <p>You are not registered for a test yet. Our team will call you when registration opens, with the test date and syllabus. Your reference number is <strong>#{sent.id}</strong>.</p>
     <div className="enquiry-done-actions">
       <Button asChild variant="outline"><a href={sent.whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle /> Also message us on WhatsApp</a></Button>
     </div>
@@ -213,6 +213,6 @@ export default function ScholarshipForm() {
       <AlertCircle size={16} aria-hidden="true" />
       <span>{sent.message} You can send the same details on WhatsApp instead: <a href={sent.whatsapp} target="_blank" rel="noopener noreferrer">open WhatsApp</a>.</span>
     </div>}
-    <Button type="submit" size="lg" className="enquiry-submit" disabled={busy}>{busy ? <><Loader2 className="animate-spin" /> Registering...</> : <>Register for the test <Send /></>}</Button>
+    <Button type="submit" size="lg" className="enquiry-submit" disabled={busy}>{busy ? <><Loader2 className="animate-spin" /> Sending...</> : <>Tell me when it opens <Send /></>}</Button>
   </form>;
 }
