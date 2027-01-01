@@ -15,11 +15,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
 import { examsApi, type Exam, type ExamDetail as ExamDetailData, type ExamStatus } from "@/lib/staff-exams-api";
+import { refreshPublicSite } from "@/lib/admin-ops-api";
 import { EmptyState, ErrorAlert, errorText } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { usePortal } from "@/components/portal/portal-shell";
 import { RowActions as ActionMenu } from "@/components/portal/row-actions";
-import { batchLabel, useStaffBatches } from "@/components/staff/use-staff";
+import { batchLabel, useIsHeadOffice, useStaffBatches } from "@/components/staff/use-staff";
 import { ExamStatusPill, formatDateTime, formatMarks, KIND_LABEL, SegmentedTabs, STATUS_HELP } from "./exam-shared";
 import { ExamFormFields, examFormToInput, examToForm, validateExamForm, type ExamFormState } from "./exam-form";
 import { ExamQuestionsPanel } from "./exam-questions";
@@ -112,6 +113,7 @@ function ExamHeader({ exam, onChanged, reload }: { exam: ExamDetailData; onChang
     try {
       const updated = await withToken(token => examsApi.update(token, exam.id, { status: action.to }));
       onChanged(updated);
+      if (updated.show_public_leaderboard) void withToken(refreshPublicSite).catch(() => {});
       toast.success(action.to === "PUBLISHED" ? "Exam published" : action.to === "CLOSED" ? "Exam closed" : "Exam moved back to draft");
       setPending(null);
     } catch (e) {
@@ -281,6 +283,7 @@ function BatchesPanel({ exam, onExam, reload }: { exam: ExamDetailData; onExam: 
 
 function SettingsPanel({ exam, onChanged }: { exam: ExamDetailData; onChanged: (exam: Exam) => void }) {
   const { withToken } = useAuth();
+  const headOffice = useIsHeadOffice();
   const [form, setFormState] = useState<ExamFormState>(() => examToForm(exam));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -294,8 +297,10 @@ function SettingsPanel({ exam, onChanged }: { exam: ExamDetailData; onChanged: (
     setSaving(true);
     setError("");
     try {
-      const updated = await withToken(token => examsApi.update(token, exam.id, examFormToInput(form)));
+      const updated = await withToken(token => examsApi.update(token, exam.id, examFormToInput(form, headOffice)));
       onChanged(updated);
+      // The public Toppers page is cached; show or hide the exam there straight away.
+      if (updated.show_public_leaderboard || exam.show_public_leaderboard) void withToken(refreshPublicSite).catch(() => {});
       toast.success("Settings saved");
     } catch (err) {
       setError(errorText(err, "Could not save the settings."));
@@ -316,7 +321,7 @@ function SettingsPanel({ exam, onChanged }: { exam: ExamDetailData; onChanged: (
           <Lock />
           <AlertTitle>Students have already attempted this exam</AlertTitle>
           <AlertDescription>
-            Settings can still be changed, but finished attempts are not re-graded: a new duration or attempt limit applies to new attempts only.
+            Merit list rules apply straight away to everyone. Other settings can still be changed, but finished attempts are not re-graded: a new duration or attempt limit applies to new attempts only.
             The default negative marks only apply to questions added later (and questions are locked now).
           </AlertDescription>
         </Alert>}

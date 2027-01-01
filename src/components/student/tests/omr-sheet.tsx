@@ -25,6 +25,9 @@ export function OmrLayout({ questions, selected, disabled, onSelect }: {
 }) {
   const [view, setView] = useState<"paper" | "sheet">("paper");
   const answered = questions.filter(q => selected[q.question_id] !== null).length;
+  // A mixed paper is printed section by section; name each section where it starts.
+  const mixed = questions.some(q => q.subject.id !== questions[0].subject.id);
+  const sectionStart = (i: number) => mixed && (i === 0 || questions[i - 1].subject.id !== questions[i].subject.id) ? questions[i].subject.name : null;
 
   function goTo(index: number) {
     setView("paper");
@@ -50,6 +53,7 @@ export function OmrLayout({ questions, selected, disabled, onSelect }: {
         <CardContent>
           <ol className="grid divide-y">
             {questions.map((q, i) => <li key={q.question_id} id={`omr-q-${i + 1}`} className="scroll-mt-40 py-4 first:pt-0">
+              {sectionStart(i) && <h3 className="mb-3 rounded-md bg-muted px-3 py-2 text-sm font-semibold">{sectionStart(i)}</h3>}
               <div className="flex items-baseline justify-between gap-3">
                 <p className="font-semibold tabular-nums">Q{i + 1}.</p>
                 <span className="text-xs text-muted-foreground">+{n(q.marks)}{Number(q.negative_marks) > 0 ? ` / −${n(q.negative_marks)}` : ""}</span>
@@ -79,7 +83,8 @@ export function OmrLayout({ questions, selected, disabled, onSelect }: {
           <ol>
             {questions.map((q, i) => {
               const chosen = selected[q.question_id];
-              return <li key={q.question_id} className="flex items-center gap-3 border-b border-dashed border-rose-200 px-4 py-2 last:border-b-0 dark:border-rose-900/50">
+              return <li key={q.question_id} className="flex flex-wrap items-center gap-3 border-b border-dashed border-rose-200 px-4 py-2 last:border-b-0 dark:border-rose-900/50">
+                {sectionStart(i) && <p className="w-full text-xs font-semibold text-rose-800 dark:text-rose-200">{sectionStart(i)}</p>}
                 <button type="button" onClick={() => goTo(i)} aria-label={`Show question ${i + 1}`}
                   className="w-8 shrink-0 text-right font-mono text-sm font-semibold tabular-nums text-rose-800 hover:underline dark:text-rose-200">{i + 1}</button>
                 <div className="flex flex-wrap gap-2" role="group" aria-label={`Question ${i + 1} answers`}>

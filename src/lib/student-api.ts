@@ -1,6 +1,7 @@
 import { request } from "@/lib/api";
 import { json, query, type Paginated } from "@/lib/admin-api";
 import type { SubmissionState } from "@/lib/teaching-api";
+import type { SectionResult } from "@/lib/staff-exams-api";
 
 /**
  * Endpoints for the student portal. Students only see their current enrollments (ACTIVE and within
@@ -108,7 +109,10 @@ export type AvailableExam = {
 export type AttemptOption = { id: number; option_label: string; option_text: string; image_asset_id: number | null; is_correct?: boolean };
 
 export type AttemptQuestion = {
-  question_id: number; display_order: number; question_text: string; image_asset_id: number | null; marks: string; negative_marks: string;
+  question_id: number; display_order: number;
+  /** The section of the paper. Sections stay together, in paper order. */
+  subject: { id: number; name: string };
+  question_text: string; image_asset_id: number | null; marks: string; negative_marks: string;
   options: AttemptOption[];
   selected_option_id: number | null; is_marked_for_review: boolean; answered_at: string | null;
   /** Only when the answer review is released. */
@@ -136,11 +140,23 @@ export type Attempt = AttemptHeader & {
   /** 0 unless IN_PROGRESS. */
   seconds_remaining: number;
   questions: AttemptQuestion[];
+  /** Once results are visible: marks per section, and whether the cut-offs were met (null = the test has none). */
+  sections?: SectionResult[]; qualified?: boolean | null; qualifying_percentage?: string | null;
+};
+
+export type LeaderboardRow = {
+  rank: number; student_user_id: number; full_name: string; batch_id: number; score: string; max_score: string; percentage: string; submitted_at: string;
+  /** Whether the cut-offs were met; null when the test has none. */
+  qualified: boolean | null;
 };
 
 export type Leaderboard = {
-  exam: { id: number; title: string; ranking_attempt_policy: string };
-  entries: { rank: number; student_user_id: number; full_name: string; batch_id: number; score: string; max_score: string; percentage: string; submitted_at: string }[];
+  exam: { id: number; title: string; ranking_attempt_policy: string; qualifying_percentage: string | null; tie_break: string[] };
+  /** Everyone ranked; `entries` stops at the limit. */
+  total: number;
+  /** The student's own entry, even beyond the limit. */
+  me: LeaderboardRow | null;
+  entries: LeaderboardRow[];
 };
 
 // ---------------------------------------------------------------- attendance, classes, fees
@@ -202,7 +218,10 @@ export const studentApi = {
   attempt: (token: string, id: number) => request<Attempt>(`/exam-attempts/${id}`, { token }),
   saveAnswer: (token: string, attemptId: number, questionId: number, input: { selectedOptionId?: number | null; isMarkedForReview?: boolean }) =>
     request<{ question_id: number; selected_option_id: number | null; is_marked_for_review: boolean; answered_at: string | null; seconds_remaining: number }>(
-      `/exam-attempts/${attemptId}/answers/${questionId}`, { token, ...json("PUT", input) }),
+      // A weak connection can hang for minutes: give up after 15 seconds and let the caller retry.
+      `/exam-attempts/${attemptId}/answers/${questionId}`, { token, ...json("PUT", input), signal: AbortSignal.timeout(15_000) }),
+  /** Tells the teacher the student switched away from the test. keepalive: it is sent as the page is hidden. */
+  leftScreen: (token: string, attemptId: number) => request<void>(`/exam-attempts/${attemptId}/left-screen`, { token, method: "POST", keepalive: true }),
   submitAttempt: (token: string, id: number) => request<Attempt>(`/exam-attempts/${id}/submit`, { token, method: "POST" }),
   leaderboard: (token: string, examId: number) => request<Leaderboard>(`/exams/${examId}/leaderboard${query({ limit: 50 })}`, { token }),
 

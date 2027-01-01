@@ -36,11 +36,19 @@ export type ExamFormState = {
   answerReviewReleaseAt: string;
   policy: RankingPolicy;
   showImmediately: boolean;
+  /** Subject ids compared in this order when totals are equal. */
+  tieBreak: number[];
+  /** Minimum overall %, empty for none. */
+  qualifying: string;
+  /** Minimum % per subject id, empty for none. */
+  cutoffs: Record<number, string>;
+  publicBoard: boolean;
 };
 
 export const emptyExamForm = (): ExamFormState => ({
   title: "", kind: "CHAPTER_TEST", duration: "60", negative: "0", maxAttempts: "1",
   opensAt: "", closesAt: "", resultsReleaseAt: "", answerReviewReleaseAt: "", policy: "FIRST", showImmediately: true,
+  tieBreak: [], qualifying: "", cutoffs: {}, publicBoard: false,
 });
 
 export const examToForm = (exam: Exam): ExamFormState => ({
@@ -57,7 +65,14 @@ export const examToForm = (exam: Exam): ExamFormState => ({
   answerReviewReleaseAt: toLocalInput(exam.answer_review_release_at),
   policy: exam.ranking_attempt_policy,
   showImmediately: exam.show_result_immediately,
+  tieBreak: exam.tie_break_subject_ids ?? [],
+  qualifying: exam.qualifying_percentage === null ? "" : String(Number(exam.qualifying_percentage)),
+  cutoffs: Object.fromEntries((exam.section_cutoffs ?? []).map(c => [c.subjectId, String(c.minPercentage)])),
+  publicBoard: exam.show_public_leaderboard,
 });
+
+const PERCENT = /^\d{1,3}(\.\d{1,2})?$/;
+const validPercent = (v: string) => !v.trim() || (PERCENT.test(v.trim()) && Number(v) <= 100);
 
 /** Client-side checks mirroring the API (DTO limits and chk_exam_window); returns the first problem. */
 export function validateExamForm(f: ExamFormState): string {
@@ -69,11 +84,12 @@ export function validateExamForm(f: ExamFormState): string {
   const attempts = Number(f.maxAttempts);
   if (!Number.isInteger(attempts) || attempts < 1 || attempts > 100) return "Max attempts must be from 1 to 100.";
   if (f.opensAt && f.closesAt && new Date(f.closesAt) <= new Date(f.opensAt)) return "The exam must close after it opens.";
+  if (![f.qualifying, ...Object.values(f.cutoffs)].every(validPercent)) return "Qualifying marks must be a percentage from 0 to 100 (empty for none).";
   return "";
 }
 
-/** The settings part of the body (shared by POST and PATCH). */
-export function examFormToInput(f: ExamFormState): ExamSettingsInput & { title: string; kind: ExamKind; durationMinutes: number } {
+/** The settings part of the body (shared by POST and PATCH). Only head office may send the public leaderboard switch. */
+export function examFormToInput(f: ExamFormState, headOffice: boolean): ExamSettingsInput & { title: string; kind: ExamKind; durationMinutes: number } {
   return {
     subjectId: f.subjectId ?? null,
     title: f.title.trim(),
@@ -87,6 +103,10 @@ export function examFormToInput(f: ExamFormState): ExamSettingsInput & { title: 
     answerReviewReleaseAt: fromLocalInput(f.answerReviewReleaseAt),
     rankingAttemptPolicy: f.policy,
     showResultImmediately: f.showImmediately,
+    tieBreakSubjectIds: f.tieBreak,
+    qualifyingPercentage: f.qualifying.trim() ? Number(f.qualifying) : null,
+    sectionCutoffs: Object.entries(f.cutoffs).filter(([, v]) => v.trim()).map(([id, v]) => ({ subjectId: Number(id), minPercentage: Number(v) })),
+    ...(headOffice ? { showPublicLeaderboard: f.publicBoard } : {}),
   };
 }
 
@@ -124,7 +144,7 @@ export function ExamFormFields({ form, setForm, courseLocked, courseLabel }: {
           <Input id="exam-course" readOnly value={courseLabel ?? course?.title ?? ""} className="bg-muted" />
         </Field>
         : <Field id="exam-course" label="Course">
-          <Select value={form.courseId ? String(form.courseId) : ""} onValueChange={v => setForm({ courseId: Number(v), subjectId: undefined })}>
+          <Select value={form.courseId ? String(form.courseId) : ""} onValueChange={v => setForm({ courseId: Number(v), subjectId: undefined, tieBreak: [], cutoffs: {} })}>
             <SelectTrigger id="exam-course" className="w-full"><SelectValue placeholder="Choose a course" /></SelectTrigger>
             <SelectContent>{courseOptions.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.title}</SelectItem>)}</SelectContent>
           </Select>
@@ -198,13 +218,58 @@ export function ExamFormFields({ form, setForm, courseLocked, courseLabel }: {
         </AlertDescription>
       </Alert>
     </fieldset>
+
+    <RankingFields form={form} setForm={setForm} subjects={subjects.map(s => ({ id: s.subject_id, name: s.subjects.name }))} headOffice={admin} />
   </div>;
+}
+
+/** Merit-list rules: tie-break subjects, qualifying marks and the public leaderboard. */
+function RankingFields({ form, setForm, subjects, headOffice }: {
+  form: ExamFormState; setForm: (patch: Partial<ExamFormState>) => void; subjects: { id: number; name: string }[]; headOffice: boolean;
+}) {
+  const toggle = (id: number) => setForm({ tieBreak: form.tieBreak.includes(id) ? form.tieBreak.filter(x => x !== id) : [...form.tieBreak, id] });
+  return <fieldset className="grid gap-4 rounded-lg border p-3 sm:p-4">
+    <legend className="px-1 text-sm font-medium">Merit list</legend>
+    {subjects.length === 0
+      ? <p className="text-sm text-muted-foreground">{form.courseId ? "This course has no subjects yet, so there are no sections to compare." : "Choose the course to set tie-breaks and section cut-offs."}</p>
+      : <>
+        <div className="grid gap-2">
+          <p id="exam-tiebreak" className="text-sm font-medium">Break ties by marks in <Optional /></p>
+          <div role="group" aria-labelledby="exam-tiebreak" className="flex flex-wrap gap-2">
+            {subjects.map(s => {
+              const place = form.tieBreak.indexOf(s.id);
+              return <Button key={s.id} type="button" size="sm" variant={place >= 0 ? "default" : "outline"} aria-pressed={place >= 0} onClick={() => toggle(s.id)}>
+                {place >= 0 && <span className="tabular-nums">{place + 1}.</span>}{s.name}
+              </Button>;
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">When total marks are equal, these are compared in the order you pick them (for AISSEE, Mathematics first). Still equal: the earlier submission ranks higher.</p>
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <Field id="exam-qualify" label="Overall minimum %">
+            <Input id="exam-qualify" inputMode="decimal" placeholder="None" value={form.qualifying} onChange={e => setForm({ qualifying: e.target.value })} />
+          </Field>
+          {subjects.map(s => <Field key={s.id} id={`exam-cutoff-${s.id}`} label={`${s.name} minimum %`}>
+            <Input id={`exam-cutoff-${s.id}`} inputMode="decimal" placeholder="None" value={form.cutoffs[s.id] ?? ""} onChange={e => setForm({ cutoffs: { ...form.cutoffs, [s.id]: e.target.value } })} />
+          </Field>)}
+        </div>
+        <p className="text-xs text-muted-foreground">Students who miss any minimum are marked “Not qualified” and ranked after everyone who qualified.</p>
+      </>}
+    {headOffice && <div className="flex items-start gap-2">
+      <Checkbox id="exam-public" checked={form.publicBoard} onCheckedChange={v => setForm({ publicBoard: v === true })} className="mt-0.5" />
+      <div className="grid gap-1">
+        <Label htmlFor="exam-public" className="leading-snug font-normal">Show the top 10 on the public website</Label>
+        <p className="text-xs text-muted-foreground">Appears on the Toppers page after the exam has closed and results are out. Shows first name and initial, rank and marks. Make sure families have agreed.</p>
+      </div>
+    </div>}
+  </fieldset>;
 }
 
 /** New exam dialog (mount only while open). New exams start as drafts; opens the exam afterwards. */
 export function CreateExamDialog({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const { withToken } = useAuth();
   const { base } = usePortal();
+  const headOffice = useIsHeadOffice();
   const router = useRouter();
   const [form, setFormState] = useState<ExamFormState>(emptyExamForm);
   const [error, setError] = useState("");
@@ -218,7 +283,7 @@ export function CreateExamDialog({ onOpenChange }: { onOpenChange: (open: boolea
     setSaving(true);
     setError("");
     try {
-      const exam = await withToken(token => examsApi.create(token, { ...examFormToInput(form), courseId: form.courseId! }));
+      const exam = await withToken(token => examsApi.create(token, { ...examFormToInput(form, headOffice), courseId: form.courseId! }));
       toast.success("Exam created as a draft. Add questions and batches, then publish.");
       onOpenChange(false);
       router.push(`${base}/exams/${exam.id}`);

@@ -63,7 +63,7 @@ export default function ResultsPage() {
 
     {[...groups.entries()].map(([examId, attempts]) => {
       const exam = attempts[0].exam;
-      return <Card key={examId} className="gap-0 py-0">
+      return <Card key={examId} id={`exam-${examId}`} className="scroll-mt-20 gap-0 py-0">
         <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b py-4 [.border-b]:pb-4">
           <div className="min-w-0">
             <CardTitle className="truncate text-base">{exam.title}</CardTitle>

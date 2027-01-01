@@ -86,6 +86,14 @@ export const questionsApi = {
 
 // ---- Exams ----
 
+/** Minimum % of a section's (subject's) marks needed to qualify. */
+export type SectionCutoff = { subjectId: number; minPercentage: number };
+
+/** One section of an attempt; `passed` is null when the section has no cut-off. */
+export type SectionResult = {
+  subject_id: number; name: string; score: string; max: string; percentage: string | null; min_percentage: number | null; passed: boolean | null;
+};
+
 export type Exam = {
   id: number;
   course_id: number;
@@ -102,6 +110,13 @@ export type Exam = {
   results_release_at: string | null;
   answer_review_release_at: string | null;
   ranking_attempt_policy: RankingPolicy;
+  /** Subjects compared in this order when total marks are equal. */
+  tie_break_subject_ids: number[] | null;
+  /** Minimum overall % to qualify; null for none. */
+  qualifying_percentage: string | null;
+  section_cutoffs: SectionCutoff[] | null;
+  /** Toppers shown on the public website once the exam is over and results are out. */
+  show_public_leaderboard: boolean;
   show_result_immediately: boolean;
   status: ExamStatus;
   created_by: number | null;
@@ -139,6 +154,11 @@ export type ExamSettingsInput = {
   answerReviewReleaseAt?: string | null;
   rankingAttemptPolicy?: RankingPolicy;
   showResultImmediately?: boolean;
+  tieBreakSubjectIds?: number[];
+  qualifyingPercentage?: number | null;
+  sectionCutoffs?: SectionCutoff[];
+  /** Head office only; leave out for faculty. */
+  showPublicLeaderboard?: boolean;
 };
 
 /** New exams always start as DRAFT (status is not accepted on create). */
@@ -168,6 +188,8 @@ export const examsApi = {
     request<Paginated<ExamAttempt>>(`/exams/${id}/attempts${query(params)}`, { token }),
   leaderboard: (token: string, id: number, params: { batchId?: number; limit?: number } = {}) =>
     request<Leaderboard>(`/exams/${id}/leaderboard${query(params)}`, { token }),
+  questionAnalysis: (token: string, id: number, params: { batchId?: number } = {}) =>
+    request<QuestionAnalysisData>(`/exams/${id}/question-analysis${query(params)}`, { token }),
 };
 
 // ---- Attempts and results ----
@@ -189,9 +211,25 @@ export type ExamAttempt = {
   max_score: string;
   percentage: string | null;
   graded_at: string | null;
+  /** Times the student switched to another tab or app during the test. */
+  left_screen_count: number;
   enrollments: { student_profiles: { user_id: number; admission_number: string | null; users: { full_name: string } } };
   exam_batches: { batches: { id: number; code: string } };
 };
+
+export type AnalysedQuestion = {
+  question_id: number;
+  number: number;
+  subject: { id: number; name: string };
+  question_text: string;
+  image_asset_id: number | null;
+  correct: number;
+  wrong: number;
+  unanswered: number;
+  options: { id: number; option_label: string; option_text: string; image_asset_id: number | null; is_correct: boolean; chosen: number }[];
+};
+/** GET /exams/:id/question-analysis, over all finished attempts. */
+export type QuestionAnalysisData = { attempts: number; questions: AnalysedQuestion[] };
 
 export type LeaderboardEntry = {
   rank: number;
@@ -202,11 +240,19 @@ export type LeaderboardEntry = {
   max_score: string;
   percentage: string | null;
   submitted_at: string | null;
+  /** Whether the cut-offs were met; null when the exam has none. */
+  qualified: boolean | null;
   attempt_id?: number;
   attempt_number?: number;
+  sections?: SectionResult[];
 };
 
-export type Leaderboard = { exam: { id: number; title: string; ranking_attempt_policy: RankingPolicy }; entries: LeaderboardEntry[] };
+export type Leaderboard = {
+  /** `tie_break`: names of the tie-break subjects, in order. */
+  exam: { id: number; title: string; ranking_attempt_policy: RankingPolicy; qualifying_percentage: string | null; tie_break: string[] };
+  total: number;
+  entries: LeaderboardEntry[];
+};
 
 export type AttemptQuestion = {
   question_id: number;

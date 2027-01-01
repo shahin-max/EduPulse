@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Bookmark, Check, CheckCircle2, Clock, Eraser, Grid3x3, History, Loader2, Send, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bookmark, Check, CheckCircle2, Clock, CloudOff, Eraser, Grid3x3, History, Loader2, Send, X } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
@@ -13,13 +13,14 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { AnswerQueue, clearStoredAnswers, storedAnswers, type AnswerInput, type QueueState } from "@/lib/answer-queue";
 import { cn } from "@/lib/utils";
 import { KIND_LABEL, studentApi, type Attempt, type AttemptQuestion } from "@/lib/student-api";
 import { useAdminData } from "@/components/admin/use-admin-data";
 import { ErrorAlert, errorText, formatDate, Pill } from "@/components/admin/ui";
 import { MathText } from "@/components/portal/math-text";
 import { AssetImage } from "@/components/portal/asset-image";
-import { LeaderboardButton } from "./leaderboard";
+import { LeaderboardButton, MyRankTile } from "./leaderboard";
 import { OmrLayout } from "./omr-sheet";
 
 const n = (value: string | number | null | undefined) => value === null || value === undefined ? "—" : String(Number(value));
@@ -29,6 +30,10 @@ const STATUS_LABEL = { IN_PROGRESS: "In progress", SUBMITTED: "Submitted", AUTO_
 /** One attempt: the test itself while it runs, the result afterwards. */
 export default function AttemptPage({ attemptId }: { attemptId: number }) {
   const { data, error, reload, setData } = useAdminData(token => studentApi.attempt(token, attemptId), `attempt:${attemptId}`);
+
+  // Nothing more can be sent once the attempt is over.
+  const over = !!data && data.status !== "IN_PROGRESS";
+  useEffect(() => { if (over) clearStoredAnswers(attemptId); }, [over, attemptId]);
 
   const back = <Link href="/student/tests" className="inline-flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Tests</Link>;
   if (error) return <>{back}<ErrorAlert title="Test not available" message={error} onRetry={reload} /></>;
@@ -41,6 +46,18 @@ export default function AttemptPage({ attemptId }: { attemptId: number }) {
 
 type Answer = { selected: number | null; marked: boolean };
 
+/** The saved answers, with the ones this device still had to send (e.g. after a reload without internet) on top. */
+function withStored(attempt: Attempt): Record<number, Answer> {
+  const stored = storedAnswers(attempt.id);
+  return Object.fromEntries(attempt.questions.map(q => {
+    const own = stored.get(q.question_id);
+    return [q.question_id, {
+      selected: own?.selectedOptionId === undefined ? q.selected_option_id : own.selectedOptionId,
+      marked: own?.isMarkedForReview ?? q.is_marked_for_review,
+    }];
+  }));
+}
+
 function formatClock(seconds: number) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
@@ -52,10 +69,9 @@ function formatClock(seconds: number) {
 function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (attempt: Attempt) => void }) {
   const { withToken } = useAuth();
   const questions = attempt.questions;
-  const [answers, setAnswers] = useState<Record<number, Answer>>(() =>
-    Object.fromEntries(questions.map(q => [q.question_id, { selected: q.selected_option_id, marked: q.is_marked_for_review }])));
+  const [answers, setAnswers] = useState<Record<number, Answer>>(() => withStored(attempt));
   const [index, setIndex] = useState(0);
-  const [saving, setSaving] = useState(0);
+  const [sync, setSync] = useState<QueueState>({ pending: 0, offline: false });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -64,15 +80,26 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
   const deadline = useRef(0);
   const [remaining, setRemaining] = useState(attempt.seconds_remaining);
   const finishing = useRef(false);
-  // Saves for one question run one after another, so a quick change of mind is stored in order.
-  const queue = useRef(new Map<number, Promise<unknown>>());
+  /** The server closed the attempt; its result is being loaded. */
+  const closed = useRef(false);
+  // Set while an automatic submit waits for its next try, so the countdown does not start another.
+  const retryAt = useRef(0);
+  const queue = useRef<AnswerQueue | null>(null);
 
   /** Submits once. On "already submitted" or "time is up" the finished attempt is loaded instead. */
   const finish = useCallback(async (auto: boolean) => {
-    if (finishing.current) return;
+    if (finishing.current || (auto && Date.now() < retryAt.current)) return;
     finishing.current = true;
     setSubmitting(true);
-    await Promise.allSettled(queue.current.values());
+    const sent = await queue.current?.flush();
+    if (sent === false && !auto) {
+      // Submitting now would lose the answers that are still only on this device.
+      toast.error("Some answers have not reached the server yet. Check your internet connection, then submit again.");
+      finishing.current = false;
+      setSubmitting(false);
+      return;
+    }
+    if (closed.current) return;
     try {
       const done = await withToken(token => studentApi.submitAttempt(token, attempt.id));
       toast.success(auto ? "Time is up. Your answers were submitted." : "Test submitted");
@@ -82,11 +109,59 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
         const done = await withToken(token => studentApi.attempt(token, attempt.id)).catch(() => null);
         if (done && done.status !== "IN_PROGRESS") return onFinished(done);
       }
-      toast.error(errorText(e, "Could not submit the test. Check your connection and try again."));
+      retryAt.current = Date.now() + 5000;
+      toast.error(errorText(e, "Could not submit the test. Check your connection and try again."), { id: "submit" });
       finishing.current = false;
       setSubmitting(false);
     }
   }, [withToken, attempt.id, onFinished]);
+
+  // Answers go to the server through a queue that keeps them on this device until they are stored.
+  useEffect(() => {
+    const q = new AnswerQueue(attempt.id, {
+      send: async (questionId, input) => {
+        const saved = await withToken(token => studentApi.saveAnswer(token, attempt.id, questionId, input));
+        deadline.current = Date.now() + saved.seconds_remaining * 1000;
+      },
+      onState: setSync,
+      onRejected: (questionId, error) => {
+        const original = attempt.questions.find(x => x.question_id === questionId)!;
+        setAnswers(a => ({ ...a, [questionId]: { selected: original.selected_option_id, marked: original.is_marked_for_review } }));
+        toast.error(errorText(error, "That answer was not saved. Please choose it again."));
+      },
+      onClosed: async error => {
+        // Time ran out or the attempt was closed elsewhere: show the finished attempt.
+        closed.current = true;
+        finishing.current = true;
+        toast.error(error.message);
+        const done = await withToken(token => studentApi.attempt(token, attempt.id)).catch(() => null);
+        if (done) onFinished(done);
+        else window.location.reload();
+      },
+    });
+    queue.current = q;
+    q.start();
+    const online = () => void q.flush();
+    window.addEventListener("online", online);
+    return () => { window.removeEventListener("online", online); q.stop(); };
+  }, [attempt, withToken, onFinished]);
+
+  // Switching to another tab or app during the test is counted for the teacher, and the student is told so.
+  useEffect(() => {
+    let away = false;
+    const change = () => {
+      if (finishing.current) return;
+      if (document.visibilityState === "hidden") {
+        away = true;
+        void withToken(token => studentApi.leftScreen(token, attempt.id)).catch(() => {});
+      } else if (away) {
+        away = false;
+        toast.warning("You left the test screen. Your teacher can see how many times this happens.", { id: "left-screen" });
+      }
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, [attempt.id, withToken]);
 
   // Countdown; at zero the test is submitted once (the server would also close it on the next request).
   useEffect(() => {
@@ -106,35 +181,17 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  function save(questionId: number, next: Answer, input: { selectedOptionId?: number | null; isMarkedForReview?: boolean }) {
+  function save(questionId: number, next: Answer, input: AnswerInput) {
     if (finishing.current) return;
-    const previous = answers[questionId];
     setAnswers(a => ({ ...a, [questionId]: next }));
-    setSaving(s => s + 1);
-    const run = (queue.current.get(questionId) ?? Promise.resolve()).then(async () => {
-      try {
-        const saved = await withToken(token => studentApi.saveAnswer(token, attempt.id, questionId, input));
-        deadline.current = Date.now() + saved.seconds_remaining * 1000;
-      } catch (e) {
-        setAnswers(a => ({ ...a, [questionId]: previous }));
-        if (e instanceof ApiError && e.status === 409) {
-          // Time ran out or the attempt was closed elsewhere: show the finished attempt.
-          finishing.current = true;
-          const done = await withToken(token => studentApi.attempt(token, attempt.id)).catch(() => null);
-          toast.error(e.message);
-          if (done) onFinished(done);
-        } else toast.error(errorText(e, "That answer was not saved. Please choose it again."));
-      } finally {
-        setSaving(s => s - 1);
-      }
-    });
-    queue.current.set(questionId, run);
+    queue.current?.push(questionId, input);
   }
 
   const q = questions[index];
   const answer = answers[q.question_id];
   const answered = questions.filter(x => answers[x.question_id].selected !== null).length;
   const marked = questions.filter(x => answers[x.question_id].marked).length;
+  const mixed = questions.some(x => x.subject.id !== questions[0].subject.id);
   const urgent = remaining <= 60;
   const low = remaining <= 300;
 
@@ -147,7 +204,7 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{attempt.exam.title}</p>
         <p className="text-xs text-muted-foreground">{KIND_LABEL[attempt.exam.kind]} · attempt {attempt.attempt_number} · {answered}/{questions.length} answered
-          <span className="ml-2" aria-live="polite">{saving > 0 ? "Saving…" : "All answers saved"}</span>
+          <span className="ml-2" aria-live="polite">{sync.pending === 0 ? "All answers saved" : sync.offline ? `${sync.pending} not saved yet` : "Saving…"}</span>
         </p>
       </div>
       <div role="timer" aria-label={`Time left ${formatClock(remaining)}`}
@@ -158,6 +215,11 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
       <Button onClick={() => setConfirming(true)} disabled={submitting}>{submitting ? <Loader2 className="animate-spin" /> : <Send />}Submit</Button>
     </div>
 
+    {sync.offline && <p role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200">
+      <CloudOff className="mt-0.5 size-4 shrink-0" />
+      <span><strong>No connection to the server.</strong> {sync.pending === 1 ? "1 answer is" : `${sync.pending} answers are`} kept on this device and will be sent automatically. Keep answering, and keep this page open.</span>
+    </p>}
+
     {omr ? <OmrLayout questions={questions} disabled={submitting}
       selected={Object.fromEntries(questions.map(x => [x.question_id, answers[x.question_id].selected]))}
       onSelect={(question, optionId) => save(question.question_id, { ...answers[question.question_id], selected: optionId }, { selectedOptionId: optionId })} />
@@ -166,7 +228,7 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
       <Card className="min-w-0">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">Question {index + 1} of {questions.length}</CardTitle>
+            <CardTitle className="text-base">Question {index + 1} of {questions.length}{mixed && <span className="font-normal text-muted-foreground"> · {q.subject.name}</span>}</CardTitle>
             <span className="text-xs text-muted-foreground">+{n(q.marks)} marks{Number(q.negative_marks) > 0 ? ` · −${n(q.negative_marks)} if wrong` : ""}</span>
           </div>
         </CardHeader>
@@ -233,6 +295,7 @@ function TestRunner({ attempt, onFinished }: { attempt: Attempt; onFinished: (at
                 <div><dt className="text-xs">Not answered</dt><dd className="text-lg font-semibold text-foreground tabular-nums">{questions.length - answered}</dd></div>
                 <div><dt className="text-xs">Marked</dt><dd className="text-lg font-semibold text-foreground tabular-nums">{marked}</dd></div>
               </dl>
+              {sync.pending > 0 && <p className="font-medium text-amber-800 dark:text-amber-300">{sync.pending} {sync.pending === 1 ? "answer has" : "answers have"} not reached the server yet. They are sent before the test is submitted.</p>}
               <p>You still have {formatClock(remaining)} left. After submitting you cannot change your answers.</p>
             </div>
           </AlertDialogDescription>
@@ -299,7 +362,8 @@ function AttemptResult({ attempt: a }: { attempt: Attempt }) {
         {a.status === "INVALIDATED"
           ? <p className="text-sm text-muted-foreground">Your teacher cancelled this attempt, so it does not count. It does not use up one of your attempts.</p>
           : a.results_visible
-            ? <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            ? <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <MyRankTile examId={a.exam.id} />
               {tiles.map(t => <div key={t.label} className="rounded-lg border p-3">
                 <dt className="text-xs text-muted-foreground">{t.label}</dt>
                 <dd className={cn("text-xl font-semibold tabular-nums", t.tone)}>{t.value}</dd>
@@ -309,6 +373,7 @@ function AttemptResult({ attempt: a }: { attempt: Attempt }) {
               {a.exam.results_release_at
                 ? `Your answers are submitted. Results will be released on ${formatDate(a.exam.results_release_at, true)}.`
                 : "Your answers are submitted. Your score will appear here once your teacher releases the results."}</p>}
+        {a.status !== "INVALIDATED" && a.results_visible && <SectionTable attempt={a} />}
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline"><Link href="/student/tests"><ArrowLeft /> Tests</Link></Button>
           <Button asChild variant="outline"><Link href="/student/results"><History /> My results</Link></Button>
@@ -326,6 +391,28 @@ function AttemptResult({ attempt: a }: { attempt: Attempt }) {
         ? `You can review the correct answers from ${formatDate(a.exam.answer_review_release_at, true)}.`
         : "Your teacher has not made the correct answers available for this test."}</p>}
   </>;
+}
+
+/** Marks per section and the cut-offs, for mixed papers and tests with qualifying marks. */
+function SectionTable({ attempt: a }: { attempt: Attempt }) {
+  const sections = a.sections ?? [];
+  const verdict = a.qualified ?? null;
+  if (sections.length < 2 && verdict === null) return null;
+  return <section className="grid gap-2" aria-label="Section-wise marks">
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 className="text-sm font-semibold">Section-wise marks</h2>
+      {verdict !== null && <Pill value={verdict ? "Qualified" : "Not qualified"} tones={{ Qualified: "green", "Not qualified": "red" }} label={verdict ? "Qualified" : "Not qualified"} />}
+    </div>
+    <ul className="divide-y rounded-lg border text-sm">
+      {sections.map(s => <li key={s.subject_id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2">
+        <span className="font-medium">{s.name}</span>
+        <span className="tabular-nums">{n(s.score)} / {n(s.max)}{s.percentage !== null && ` (${n(s.percentage)}%)`}
+          {s.min_percentage !== null && <span className={s.passed ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}> · {s.passed ? "cleared" : "missed"} {s.min_percentage}% minimum</span>}
+        </span>
+      </li>)}
+    </ul>
+    {a.qualifying_percentage != null && <p className="text-xs text-muted-foreground">Overall minimum to qualify: {n(a.qualifying_percentage)}%.</p>}
+  </section>;
 }
 
 function ReviewQuestion({ question: q, number }: { question: AttemptQuestion; number: number }) {

@@ -38,6 +38,9 @@ function writeSession(session: Session | null) {
   } catch {}
 }
 
+/** The server said the login is no longer valid (as opposed to not answering). */
+const sessionEnded = (error: unknown) => error instanceof ApiError && [400, 401, 403].includes(error.status);
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -65,7 +68,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!current) throw new ApiError(401, "Please log in again.");
     refreshing.current ??= authApi.refresh(current.refreshToken)
       .then(tokens => { apply(tokens); return session.current!; })
-      .catch(error => { apply(null); throw error; })
+      // Only an answer from the server ends the session. A lost connection or a busy server must not
+      // log a student out in the middle of a test.
+      .catch(error => { if (sessionEnded(error)) apply(null); throw error; })
       .finally(() => { refreshing.current = null; });
     return refreshing.current;
   }, [apply]);
@@ -85,9 +90,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     session.current = readSession();
     if (!session.current) { setStatus("anonymous"); return; }
-    withToken(authApi.me)
-      .then(me => { setUser(me); setStatus("authenticated"); })
-      .catch(() => apply(null));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    const restore = () => {
+      withToken(authApi.me)
+        .then(me => { setUser(me); setStatus("authenticated"); })
+        .catch(error => {
+          if (sessionEnded(error)) apply(null);
+          // No connection: keep the login and try again shortly.
+          else if (live) timer = setTimeout(restore, 3000);
+        });
+    };
+    restore();
+    return () => { live = false; clearTimeout(timer); };
   }, [withToken, apply]);
 
   const value = useMemo<AuthContextValue>(() => ({

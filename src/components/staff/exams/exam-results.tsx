@@ -17,15 +17,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth";
 import {
-  ATTEMPT_STATUSES, attemptsApi, examsApi, type AttemptStatus, type ExamAttempt, type ExamDetail, type LeaderboardEntry,
+  ATTEMPT_STATUSES, attemptsApi, examsApi, type AttemptStatus, type ExamAttempt, type ExamDetail, type LeaderboardEntry, type SectionResult,
 } from "@/lib/staff-exams-api";
 import { MathText } from "@/components/portal/math-text";
 import { AssetImage } from "@/components/portal/asset-image";
 import { EmptyState, ErrorAlert, errorText, LoadingRows, Pager } from "@/components/admin/ui";
 import { useAdminData } from "@/components/admin/use-admin-data";
+import { QuestionAnalysis } from "./question-analysis";
 import { ALL, AttemptStatusPill, formatDateTime, formatDuration, formatMarks, POLICY_HELP, SegmentedTabs, Stat } from "./exam-shared";
 
-type View = "ranks" | "attempts";
+type View = "ranks" | "attempts" | "questions";
 
 export function ExamResultsPanel({ exam }: { exam: ExamDetail }) {
   const [view, setView] = useState<View>("ranks");
@@ -42,7 +43,7 @@ export function ExamResultsPanel({ exam }: { exam: ExamDetail }) {
 
   return <div className="grid gap-4">
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between print:hidden">
-      <SegmentedTabs label="Results views" value={view} onChange={setView} tabs={[{ value: "ranks", label: "Rank list" }, { value: "attempts", label: "All attempts" }]} />
+      <SegmentedTabs label="Results views" value={view} onChange={setView} tabs={[{ value: "ranks", label: "Rank list" }, { value: "attempts", label: "All attempts" }, { value: "questions", label: "Question analysis" }]} />
       <div className="grid grid-cols-2 gap-2 sm:flex">
         <Select value={batchId ? String(batchId) : ALL} onValueChange={v => setBatchId(v === ALL ? undefined : Number(v))}>
           <SelectTrigger className="w-full sm:w-48" aria-label="Filter by batch"><SelectValue /></SelectTrigger>
@@ -58,8 +59,9 @@ export function ExamResultsPanel({ exam }: { exam: ExamDetail }) {
     <Summary entries={entries} attempts={exam._count.exam_attempts} totalMarks={exam.total_marks} passPercent={passPercent} setPassPercent={setPassPercent} />
 
     {view === "ranks"
-      ? <RankList exam={exam} batchId={batchId} batchCode={batchCode} entries={entries} loading={leaderboard.loading} error={leaderboard.error} reload={leaderboard.reload}
+      ? <RankList exam={exam} batchId={batchId} batchCode={batchCode} entries={entries} tieBreak={leaderboard.data?.exam.tie_break ?? []} loading={leaderboard.loading} error={leaderboard.error} reload={leaderboard.reload}
         passPercent={Number(passPercent)} onView={setViewing} />
+      : view === "questions" ? <QuestionAnalysis examId={exam.id} batchId={batchId} />
       : <AttemptsList exam={exam} batchId={batchId} batchCode={batchCode} version={version} onView={setViewing} onChanged={refresh} />}
 
     {viewing !== null && <AttemptDialog attemptId={viewing} onClose={() => setViewing(null)} />}
@@ -77,13 +79,17 @@ function Summary({ entries, attempts, totalMarks, passPercent, setPassPercent }:
   const pass = Number(passPercent);
   const passValid = Number.isFinite(pass) && pass >= 0 && pass <= 100;
   const passed = passValid ? percents.filter(p => p >= pass).length : 0;
+  // With cut-offs set on the exam, those decide; otherwise the percentage typed here.
+  const cutoffs = entries.some(e => e.qualified !== null);
+  const qualified = entries.filter(e => e.qualified).length;
 
   return <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
     <Stat label="Students ranked" value={entries.length} hint={`${attempts} attempts in total`} />
     <Stat label="Average score" value={avg === null ? "—" : formatMarks(avg)} hint={avgPct === null ? `out of ${formatMarks(totalMarks)}` : `${formatMarks(avgPct)}% of the maximum`} />
     <Stat label="Highest" value={scores.length ? formatMarks(Math.max(...scores)) : "—"} hint={`out of ${formatMarks(totalMarks)}`} />
     <Stat label="Lowest" value={scores.length ? formatMarks(Math.min(...scores)) : "—"} hint="Scores can be negative" />
-    <div className="col-span-2 rounded-lg border p-3 lg:col-span-1">
+    {cutoffs ? <Stat label="Qualified / not" value={`${qualified} / ${entries.length - qualified}`} hint="By this exam’s cut-offs" />
+    : <div className="col-span-2 rounded-lg border p-3 lg:col-span-1">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">Pass / fail</p>
         <div className="flex items-center gap-1 print:hidden">
@@ -97,20 +103,30 @@ function Summary({ entries, attempts, totalMarks, passPercent, setPassPercent }:
         {" / "}
         <span className="text-red-700 dark:text-red-300">{entries.length && passValid ? entries.length - passed : "—"}</span>
       </p>
-      <p className="text-xs text-muted-foreground">Exams have no pass mark; this uses {passValid ? `${pass}%` : "a valid percentage"}.</p>
-    </div>
+      <p className="text-xs text-muted-foreground">This exam has no cut-offs; this uses {passValid ? `${pass}%` : "a valid percentage"}.</p>
+    </div>}
   </div>;
 }
 
-function RankList({ exam, batchId, batchCode, entries, loading, error, reload, passPercent, onView }: {
-  exam: ExamDetail; batchId?: number; batchCode: Map<number, string>; entries: LeaderboardEntry[]; loading: boolean; error: string; reload: () => void;
+/** "Mathematics 120/150 · GK 10/50 (min 25%)", with missed cut-offs in red. */
+function SectionMarks({ sections }: { sections?: SectionResult[] }) {
+  if (!sections || sections.length < 2) return null;
+  return <span className="block text-xs text-muted-foreground tabular-nums">
+    {sections.map((s, i) => <span key={s.subject_id} className={s.passed === false ? "text-red-700 dark:text-red-300" : undefined}>
+      {i > 0 && " · "}{s.name} {formatMarks(s.score)}/{formatMarks(s.max)}{s.passed === false && ` (min ${s.min_percentage}%)`}
+    </span>)}
+  </span>;
+}
+
+function RankList({ exam, batchId, batchCode, entries, tieBreak, loading, error, reload, passPercent, onView }: {
+  exam: ExamDetail; batchId?: number; batchCode: Map<number, string>; entries: LeaderboardEntry[]; tieBreak: string[]; loading: boolean; error: string; reload: () => void;
   passPercent: number; onView: (attemptId: number) => void;
 }) {
   const batch = exam.exam_batches.find(b => b.batches.id === batchId)?.batches;
   return <Card className="gap-0 py-0 print:border-0 print:shadow-none">
     <div className="border-b p-4">
       <p className="font-medium">Rank list{batch && ` · ${batch.name}`}</p>
-      <p className="text-xs text-muted-foreground">{POLICY_HELP[exam.ranking_attempt_policy]}. Ties go to whoever submitted first. In-progress and invalidated attempts are not ranked.</p>
+      <p className="text-xs text-muted-foreground">{POLICY_HELP[exam.ranking_attempt_policy]}. Ties go to {tieBreak.length > 0 && `the higher marks in ${tieBreak.join(", then ")}, then `}whoever submitted first. In-progress and invalidated attempts are not ranked.</p>
       <p className="hidden text-xs text-muted-foreground print:block">Printed {formatDateTime(new Date().toISOString())}</p>
     </div>
     <CardContent className="p-0">
@@ -131,11 +147,13 @@ function RankList({ exam, batchId, batchCode, entries, loading, error, reload, p
         </TableHeader>
         <TableBody>
           {entries.map(e => {
-            const failed = Number.isFinite(passPercent) && Number(e.percentage ?? 0) < passPercent;
+            const failed = e.qualified === null ? Number.isFinite(passPercent) && Number(e.percentage ?? 0) < passPercent : !e.qualified;
             return <TableRow key={e.student_user_id} className="break-inside-avoid">
               <TableCell className="pl-4 font-semibold tabular-nums">{e.rank}</TableCell>
               <TableCell className="max-w-[10rem] whitespace-normal @xl/main:max-w-none">
                 <span className="font-medium break-words">{e.full_name}</span>
+                {e.qualified === false && <Badge variant="outline" className="ml-2 border-transparent bg-red-500/15 text-red-700 dark:text-red-300">Not qualified</Badge>}
+                <SectionMarks sections={e.sections} />
                 <span className="block text-xs text-muted-foreground @xl/main:hidden">{batchCode.get(e.batch_id) ?? ""} · {formatMarks(e.percentage)}%</span>
               </TableCell>
               <TableCell className="hidden font-mono text-xs @xl/main:table-cell">{batchCode.get(e.batch_id) ?? e.batch_id}</TableCell>
@@ -197,6 +215,7 @@ function AttemptsList({ exam, batchId, batchCode, version, onView, onChanged }: 
               <TableCell className="pl-4">
                 <p className="font-medium">{a.enrollments.student_profiles.users.full_name}</p>
                 <p className="text-xs text-muted-foreground">{a.enrollments.student_profiles.admission_number ?? "No admission no."} · attempt {a.attempt_number} · {formatDateTime(a.started_at)}</p>
+                <LeftScreen count={a.left_screen_count} />
               </TableCell>
               <TableCell className="font-mono text-xs">{a.exam_batches.batches.code ?? batchCode.get(a.batch_id)}</TableCell>
               <TableCell><AttemptStatusPill status={a.status} /></TableCell>
@@ -223,6 +242,7 @@ function AttemptsList({ exam, batchId, batchCode, version, onView, onChanged }: 
               {a.score === null ? "Not graded" : <>Score <strong>{formatMarks(a.score)}</strong>/{formatMarks(a.max_score)}</>}
               <span className="text-muted-foreground"> · ✓{a.correct_count} ✗{a.wrong_count} –{a.unanswered_count} · {formatDuration(a.started_at, a.submitted_at)}</span>
             </p>
+            <LeftScreen count={a.left_screen_count} />
           </li>)}
         </ul>
       </div>}
@@ -230,6 +250,12 @@ function AttemptsList({ exam, batchId, batchCode, version, onView, onChanged }: 
     {data && data.meta.totalPages > 1 && <div className="border-t p-4"><Pager meta={data.meta} onPage={setPage} /></div>}
     {invalidating && <InvalidateDialog attempt={invalidating} onClose={() => setInvalidating(null)} onDone={() => { reload(); onChanged(); }} />}
   </Card>;
+}
+
+/** Not proof of cheating: a phone call or a locked screen counts too. */
+function LeftScreen({ count }: { count: number }) {
+  if (!count) return null;
+  return <p className="text-xs text-amber-800 dark:text-amber-300" title="Another tab or app, a phone call or a locked screen all count.">Left the test screen {count === 1 ? "once" : `${count} times`}</p>;
 }
 
 function AttemptActions({ attempt, onView, onInvalidate }: { attempt: ExamAttempt; onView: (id: number) => void; onInvalidate: (a: ExamAttempt) => void }) {

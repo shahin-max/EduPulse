@@ -17,7 +17,7 @@ npm run dev                  # http://localhost:3000
 
 | Area | Paths | Code |
 |---|---|---|
-| Public website | `/`, `/courses`, `/courses/<slug>`, `/admissions`, `/aboutus`, `/faculty`, `/gallery`, `/updates`, `/contact`, `/pamphlet` | `src/app/*`, `src/components/*` |
+| Public website | `/`, `/courses`, `/courses/<slug>`, `/admissions`, `/aboutus`, `/faculty`, `/gallery`, `/updates`, `/toppers`, `/contact`, `/pamphlet` | `src/app/*`, `src/components/*` |
 | Sign-in and accounts | `/login`, `/register`, `/forgot-password`, `/set-password`, `/verify-email` | `src/app/*`, `src/lib/auth.tsx` |
 | Admin portal | `/admin/*` (head office and branch admins) | `src/app/admin`, `src/components/admin` |
 | Faculty portal | `/teach/*` | `src/app/teach`, `src/components/teach` |

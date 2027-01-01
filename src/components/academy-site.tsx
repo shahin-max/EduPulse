@@ -188,7 +188,7 @@ export default function AcademySite({ children, home }: { children?: React.React
           {contact.youtube && <a href={contact.youtube} target="_blank" rel="noopener noreferrer" aria-label="EduPulse on YouTube (opens in a new tab)" title="YouTube"><Youtube size={19} aria-hidden="true" /></a>}
         </nav>
       </div>
-      <div><h2>Quick Links</h2><ul>{links.map(([label, id]) => <li key={id}><Link href={navHref(id)}>{label}</Link></li>)}</ul></div>
+      <div><h2>Quick Links</h2><ul>{links.map(([label, id]) => <li key={id}><Link href={navHref(id)}>{label}</Link></li>)}<li><Link href="/toppers">Test Toppers</Link></li></ul></div>
       <div><h2>Our Courses</h2><ul>{programs.map(program => <li key={program.slug}><Link href={courseHref(program.slug)}>{program.title}</Link></li>)}</ul></div>
       <div><h2>Contact Us</h2><ul className="contact-list">
         <li><MapPin size={17} /><span>{contact.address}</span></li>

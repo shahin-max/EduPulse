@@ -8,7 +8,7 @@ import { hasArticle, updateHref } from "@/lib/update-links";
 // New updates reach the sitemap within 5 minutes of being published in Admin.
 export const revalidate = 300;
 
-const pages = ["/", "/courses", "/admissions", "/aboutus", "/faculty", "/gallery", "/updates", "/contact", "/pamphlet"];
+const pages = ["/", "/courses", "/admissions", "/aboutus", "/faculty", "/gallery", "/updates", "/toppers", "/contact", "/pamphlet"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const updates = parseUpdates(readJson(await publicData.content(SECTION_KEYS.updates), SECTION_KEYS.updates)).items.filter(hasArticle);

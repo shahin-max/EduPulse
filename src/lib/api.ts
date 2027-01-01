@@ -188,6 +188,12 @@ export function pickedTeachers(teachers: ApiFaculty[], userIds: number[]): ApiFa
   return userIds.map(id => teachers.find(t => t.user_id === id)).filter((t): t is ApiFaculty => !!t);
 }
 
+/** Toppers of one finished test (GET /exams/public/leaderboards): first name and initial only. */
+export type PublicLeaderboard = {
+  id: number; title: string; course: string; held_on: string | null; students: number;
+  entries: { rank: number; name: string; score: string; max_score: string; percentage: string }[];
+};
+
 export type ApiContent = { content_key: string; title: string | null; body: string | null; sort_order: number };
 
 export type Paginated<T> = { data: T[]; meta: { page: number; limit: number; total: number; totalPages: number } };
@@ -232,6 +238,8 @@ export const publicData = {
   openBatches: () => cachedGet<Paginated<ApiBatch> | null>("/batches?limit=100", null).then(r => (r?.data ?? []).filter(b => notYetStarted(b))),
   /** Active faculty. The website shows only the ones picked in Admin → Website (see pickedTeachers). */
   faculty: () => cachedGet<ApiFaculty[]>("/faculty", []),
+  /** Tests an admin chose to show, once they are over and results are out. */
+  leaderboards: () => cachedGet<PublicLeaderboard[]>("/exams/public/leaderboards", []),
   content: (prefix: string) => cachedGet<ApiContent[]>(`/website-content?prefix=${encodeURIComponent(prefix)}`, []),
 };
 
